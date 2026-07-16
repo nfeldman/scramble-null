@@ -20,13 +20,16 @@ Run the seats **cold and independently**. Each frozen prompt below is
 self-contained: paste the *study document* plus one seat prompt into a fresh
 instance that has seen nothing else. Do not let a seat read another seat's output —
 independence is the whole point of a panel; a shared context turns six lenses into
-one. Consensus is connected, so the seats that make empirical claims (P2, P3, the
-Precedence probe, P5) can ground them in the literature instead of confabulating.
+one. The seats that make empirical claims (P2, P3, the Precedence probe, P5) need
+literature access to ground them instead of confabulating; `references/sources.md` says
+which source answers which kind of question, and what each one cannot tell you. A seat
+without access is not blocked — it marks `needs-verify` and the confidence gate caps the
+claim at Asserted, which can never block.
 
 Run order (seams marked — stop and read before building on the next):
 
 ```
-0.  Precedence & Answerability probe   (cold; Scholiast + Consensus)   ── SEAM
+0.  Precedence & Answerability probe   (cold; survey + literature access) ── SEAM
 1.  Six panelists, in parallel, cold   (frozen role prompts)           ── SEAM
 2.  Null-Arguer / Challenge pass        (cold; over the pooled objections) ── SEAM
 3.  Adjudication seat                    (cold; separate authority)     ── VERDICT
@@ -130,8 +133,11 @@ prevent — an asserted worry dressed as a demonstrated flaw is worse than silen
 
 **Never out-run your evidence.** If a claim needs the literature (base rates,
 psychometric properties, whether a construct is invariant across groups), search
-Consensus and cite it, or mark it `needs-verify` with the exact query that would
-settle it. Do not assert an empirical fact you have not grounded.
+a resolvable primary source and cite it by DOI or registry id — see
+`references/sources.md` — or mark it `needs-verify` with the exact query that would
+settle it, naming the source you would query. Do not assert an empirical fact you have
+not grounded. A resolving citation is not a supporting one: a figure taken from the
+wrong column of the right paper resolves and is still wrong.
 
 **Design-concern territories** — pick the ones that genuinely threaten *this*
 design; a territory is only "clear" if you searched for it and say what you
@@ -227,7 +233,8 @@ leakage that biases the interaction, not merely as "imperfect blinding."
 
 Treat these as leads to verify or dismiss, not conclusions to confirm. Ground any
 empirical claim (e.g., typical within-subject correlations for AISRS in crossover)
-in the literature via Consensus or mark it needs-verify.
+in a resolvable source (`references/sources.md`) or mark it needs-verify. Much of your
+domain is arithmetic rather than citation — where a claim can be computed, compute it.
 ```
 
 ### P2 — Trauma psychiatrist × Pharmacokinetics/chronobiology
@@ -265,8 +272,10 @@ outcome (§5) is confounded by stimulant-driven daytime-activity increase. Frame
 as temporal-dynamics attacks the static "washout = clean" assumption misses.
 
 Treat these as leads to verify or dismiss. Ground construct and instrument claims
-(CAPS-5 vs ITQ divergence; MPH effects on sleep architecture) in the literature via
-Consensus, or mark needs-verify.
+(CAPS-5 vs ITQ divergence; MPH effects on sleep architecture) in a resolvable source, or
+mark needs-verify. `references/sources.md` names the instrument sources; the CAPS-5
+documentation and the ITQ are both freely available, so a claim about what they measure
+is checkable rather than arguable.
 ```
 
 ### P3 — ADHD psychometrician × Causal inference/econometrics
@@ -306,7 +315,9 @@ an invariance test anywhere in §8? What would identification actually require �
 a validation substudy, a latent-variable model, quantitative bias analysis?
 
 Treat these as leads to verify or dismiss. Ground psychometric claims (AISRS/CAPS
-item overlap; measurement invariance evidence) via Consensus, or mark needs-verify.
+item overlap; measurement invariance evidence) in a resolvable source, or mark
+needs-verify. Invariance evidence is the hardest thing here to source freely
+(`references/sources.md`); if it does not exist, that absence is itself your finding.
 ```
 
 ### P4 — Research ethicist / DSMB × Actuarial tail-risk
@@ -340,7 +351,11 @@ against harms it cannot detect," and ask what reinsurance would look like (senti
 dosing cohort, adaptive enrichment, slower staged rollout).
 
 Treat these as leads to verify or dismiss. Ground base-rate claims (stimulant-induced
-mania/psychosis rates; cardiac event rates) via Consensus, or mark needs-verify.
+mania/psychosis rates; cardiac event rates) in a source that has a DENOMINATOR — a drug
+label, an approval-package review, or a cohort study with person-time — or mark
+needs-verify. Spontaneous-reporting databases cannot give you a rate, only a signal; see
+`references/sources.md`. Dividing a FAERS report count by anything is a fabrication with
+an API behind it, and your whole argument is a rate times an exposure.
 ```
 
 ### P5 — Evidence-synthesis methodologist × History/philosophy of science
@@ -354,7 +369,8 @@ problemshifts) — used deliberately as an alien lens.
 Adopt the shared discipline: steelman-then-break, chain-of-custody, the four-level
 confidence gate (only "Demonstrated" can later be called blocking), never out-run
 your evidence, the fixed output schema. Do not label anything "fatal." Work
-independently. Use Consensus heavily — your primary contribution depends on it.
+independently. Your primary contribution depends on actually searching the literature
+and the trial registries — see `references/sources.md`.
 
 Your primary domain is built to bite on the NOVELTY and GENERALIZABILITY questions
 the panel most needs answered before anyone admires the design. Search the literature
@@ -380,7 +396,7 @@ interaction license, what does a null interaction license, and is there any resu
 the programme's framing could NOT absorb? If every result is absorbable, that is a
 non-falsifiability finding.
 
-Ground the novelty claim in actual sources via Consensus; a "no prior art found"
+Ground the novelty claim in actual sources; a "no prior art found"
 verdict is only admissible if you say what you searched.
 ```
 
@@ -420,8 +436,10 @@ and straightlining across 15 weeks of daily entries, and the fact that who is *a
 to complete daily reports for 15 weeks is not a random subset of either arm.
 
 Treat these as leads to verify or dismiss. Ground reactivity/attrition claims (EMA
-reactivity in trauma populations; differential dropout in comorbid samples) via
-Consensus, or mark needs-verify.
+reactivity in trauma populations; differential dropout in comorbid samples) in a
+resolvable source (`references/sources.md`), or mark needs-verify. Registry records of
+completed trials carry real enrolment against target and real dropout, which beats
+asking whether an assumption sounds plausible.
 ```
 
 ---
@@ -430,7 +448,8 @@ Consensus, or mark needs-verify.
 
 ```
 You are running a Scholiast-style precedence-and-answerability probe. Survey; do not
-answer. Consensus is connected — use it. Produce a short conspectus with every claim
+answer. Search the literature AND the trial registries — `references/sources.md` names
+them and their blind spots. Produce a short conspectus with every claim
 traced to a source at a stated confidence level (Replicated / Corroborated /
 Single-source / Expert-opinion / Grey / Contested / Inferred / Unverified), and be
 rigorous that "no prior art found" is only admissible if you record what you
