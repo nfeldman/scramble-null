@@ -324,6 +324,58 @@ def main() -> int:
             print(f"\n  {len(dead)} pointer(s) do not resolve. Under the panel's own traceability")
             print("  rule these claims are not traced; append the finding, never delete the row.")
 
+    # --- 10. economics -------------------------------------------------------
+    h1("10. ECONOMICS")
+    priced = [c for c in ok if isinstance(c.raw.get("cost_usd"), (int, float))]
+    if not priced:
+        print("  No per-cell cost in the ledger. The OpenRouter runner records usage.cost;")
+        print("  the Copilot path cannot, because a flat-rate subscription has no per-call price.")
+    else:
+        total = sum(c.raw["cost_usd"] for c in priced)
+        print(f"  {len(priced)}/{len(ok)} cells priced. Total: ${total:.4f}")
+        by_model: dict[str, list[float]] = defaultdict(list)
+        for c in priced:
+            by_model[c.model_family].append(c.raw["cost_usd"])
+        print(f"\n  {'model':<40} {'cells':>6} {'total':>9} {'$/cell':>9}")
+        for m, costs in sorted(by_model.items()):
+            print(f"  {m:<40} {len(costs):>6} {sum(costs):>9.4f} {sum(costs) / len(costs):>9.5f}")
+
+        # $ per canonical objection surfaced, per model. Crude, and the first honest
+        # answer to "$/quality-point" the capstone said was never measured -- objections
+        # found is not quality, but it is a denominator that exists.
+        found: dict[str, set[str]] = defaultdict(set)
+        for uid, cid in mapping.items():
+            found[obj_cell[uid].model_family].add(cid)
+        print(f"\n  {'model':<40} {'canon':>6} {'$/canonical objection':>22}")
+        for m, costs in sorted(by_model.items()):
+            n = len(found.get(m, ()))
+            per = f"{sum(costs) / n:.4f}" if n else "—"
+            print(f"  {m:<40} {n:>6} {per:>22}")
+        print("\n  Objections-found is a denominator, not a quality measure: a model that")
+        print("  emits twice as many objections at half the precision looks cheap here and")
+        print("  is not. Read this against section 3's rates and section 4's alpha.")
+
+    # --- 11. provider provenance ---------------------------------------------
+    h1("11. PROVIDER PROVENANCE")
+    with_prov = [c for c in ok if c.raw.get("provider_name")]
+    if not with_prov:
+        print("  No provider_name recorded. If these cells came from OpenRouter, provenance")
+        print("  was lost and provider drift cannot be distinguished from sampling variance.")
+    else:
+        seen: dict[str, set[str]] = defaultdict(set)
+        for c in with_prov:
+            seen[c.model_family].add(str(c.raw["provider_name"]))
+        for m, provs in sorted(seen.items()):
+            mark = "  " if len(provs) == 1 else "!!"
+            print(f"  {mark} {m:<40} {', '.join(sorted(provs))}")
+        split = {m: p for m, p in seen.items() if len(p) > 1}
+        if split:
+            print(f"\n  {len(split)} model(s) served by more than one provider. Those cells are not")
+            print("  replicates of each other — same slug, different serving stack, possibly")
+            print("  different quantization. Pin `providers` in the config and re-run them.")
+        else:
+            print("\n  Every model was served by exactly one provider. Replicates are comparable.")
+
     print()
     return 0
 

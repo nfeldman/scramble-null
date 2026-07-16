@@ -85,6 +85,11 @@ def cell(seat: str, family: str, rep: int, parsed: dict, kind: str = "panelist")
         "raw_text": "",
         "output_chars": 0,
         "parsed": parsed,
+        "runner": "openrouter",
+        "cost_usd": 0.0042 if family == "model-a" else 0.0009,
+        # model-b is planted as split across two providers: same slug, two serving
+        # stacks, which section 11 must catch.
+        "provider_name": "Alpha" if family == "model-a" else ("Beta" if rep % 2 else "Gamma"),
     }
 
 
@@ -214,7 +219,8 @@ def main() -> int:
             f.write(json.dumps(r) + "\n")
     print(f"wrote {len(rows)} rows to {args.out}")
     print("expected: stable objection at 1.00, noise at ~0.10, alpha < 0.667 (P1 flips),")
-    print("          persona_lift ~0, 1 gate violation (P6-2 Asserted -> BLOCKING), entropy > 0")
+    print("          persona_lift ~0, 1 gate violation (P6-2 Asserted -> BLOCKING), entropy > 0,")
+    print("          and model-b split across two providers (not replicates of each other)")
     return 0
 
 

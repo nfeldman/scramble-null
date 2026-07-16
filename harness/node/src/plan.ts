@@ -1,10 +1,18 @@
-import * as vscode from 'vscode';
+/**
+ * Provider-agnostic orchestration: what to run, in what order, with what withheld.
+ *
+ * Nothing here knows whether the model is reached through VS Code's Copilot API or
+ * OpenRouter's HTTP endpoint, and that is deliberate. The planning, the blinding
+ * projection, the seeded order permutation and the null-model scramble are the parts
+ * that decide what the experiment *is*; they must be byte-identical across providers or
+ * a cross-provider comparison measures the harness instead of the models.
+ */
+
 import { CellRecord, Ledger } from './store';
 import { SeatPrompt, GENERATOR_SEATS, ADJUDICATOR_NULL, promptSeatFor } from './prompts';
-import { envelopeFor, seatKind, validate } from './schema';
+import { envelopeFor, seatKind } from './schema';
 import { scrambleObjections } from './nullmodel';
-import { extractJson, sha256, shortSha, sleep } from './util';
-import { pickModel } from './models';
+import { sha256, shortSha } from './util';
 
 export type Stage = 'precedence' | 'panelists' | 'null-arguer' | 'adjudicator' | 'swiss-cheese-null';
 
@@ -133,7 +141,7 @@ export function planCells(cfg: RunConfig): Cell[] {
  * adjudicator. That is what makes the k verdicts a sampling distribution rather
  * than k correlated re-readings of one panel.
  */
-function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: string[] } {
+export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: string[] } {
   const objectionsOf = (rec: CellRecord): unknown[] => {
     const parsed = rec.parsed as Record<string, unknown> | undefined;
     const objs = parsed?.['objections'];
@@ -209,11 +217,11 @@ function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: st
   return { text: '', order: [] };
 }
 
-// --- the single-cell request ------------------------------------------------
+// --- lint -------------------------------------------------------------------
 
 const LINT_WORDS = /\b(fatal|blocking|disqualifying)\b/i;
 
-function lint(seat: string, parsed: unknown): string[] {
+export function lint(seat: string, parsed: unknown): string[] {
   const flags: string[] = [];
   if (seatKind(seat) !== 'panelist') {
     return flags;
@@ -234,171 +242,4 @@ function lint(seat: string, parsed: unknown): string[] {
     }
   });
   return flags;
-}
-
-const FATAL_CODES = new Set(['NoPermissions', 'NotFound']);
-
-export async function runCell(cell: Cell, cfg: RunConfig, ledger: Ledger, token: vscode.CancellationToken): Promise<CellRecord> {
-  const prompt = cfg.prompts.get(promptSeatFor(cell.seat))!;
-  const envelope = envelopeFor(cell.seat);
-  const started = new Date();
-  const t0 = Date.now();
-
-  const base: Omit<CellRecord, 'ok' | 'ended_at' | 'duration_ms' | 'raw_text' | 'output_chars' | 'repairs'> = {
-    schema_version: 1,
-    run_id: cfg.runId,
-    cell_id: cell.cellId,
-    content_key: cell.contentKey,
-    seat: cell.seat,
-    seat_kind: seatKind(cell.seat),
-    replicate: cell.replicate,
-    model_family: cell.family,
-    model_id: '',
-    model_version: '',
-    max_input_tokens: 0,
-    input_tokens: 0,
-    temperature: cfg.temperature,
-    prompt_sha: prompt.sha,
-    doc_sha: cfg.docSha,
-    envelope_sha: sha256(envelope),
-    started_at: started.toISOString(),
-  };
-
-  const fail = (err: unknown, code?: string): CellRecord => ({
-    ...base,
-    ok: false,
-    error: err instanceof Error ? err.message : String(err),
-    error_code: code,
-    ended_at: new Date().toISOString(),
-    duration_ms: Date.now() - t0,
-    raw_text: '',
-    output_chars: 0,
-    repairs: 0,
-  });
-
-  let model: vscode.LanguageModelChat;
-  let upstream: { text: string; order: string[] };
-  try {
-    model = await pickModel(cell.family);
-    upstream = assembleUpstream(cell, ledger);
-  } catch (e) {
-    return fail(e);
-  }
-
-  base.model_id = model.id;
-  base.model_version = model.version;
-  base.max_input_tokens = model.maxInputTokens;
-  base.input_order = upstream.order.length ? upstream.order : undefined;
-
-  const userText = `STUDY DOCUMENT\n\n${cfg.studyDoc}${upstream.text}\n\n---\n\n${prompt.text}\n\n${envelope}`;
-
-  try {
-    base.input_tokens = await model.countTokens(userText, token);
-  } catch {
-    base.input_tokens = -1;
-  }
-  if (base.input_tokens > 0 && base.input_tokens > model.maxInputTokens) {
-    // Loud failure beats silent truncation: a seat that never saw §7 cannot be
-    // pooled with one that did, and the objection counts would quietly diverge.
-    return fail(
-      new Error(
-        `Input is ${base.input_tokens} tokens but ${cell.family} caps at ${model.maxInputTokens}. ` +
-          `Shorten the study document or choose a larger-context family.`
-      ),
-      'ContextOverflow'
-    );
-  }
-
-  const messages: vscode.LanguageModelChatMessage[] = [vscode.LanguageModelChatMessage.User(userText)];
-  let repairs = 0;
-  let raw = '';
-
-  for (;;) {
-    let attempt = 0;
-    raw = '';
-    for (;;) {
-      try {
-        const res = await model.sendRequest(
-          messages,
-          {
-            justification: 'Running the frozen adversarial design-review panel over this study document.',
-            modelOptions: { temperature: cfg.temperature },
-          },
-          token
-        );
-        for await (const fragment of res.text) {
-          raw += fragment;
-        }
-        break;
-      } catch (e) {
-        if (token.isCancellationRequested) {
-          return fail(new Error('cancelled'), 'Cancelled');
-        }
-        const code = e instanceof vscode.LanguageModelError ? e.code : undefined;
-        if (code && FATAL_CODES.has(code)) {
-          return fail(e, code);
-        }
-        if (attempt >= 4) {
-          return fail(e, code ?? 'RequestFailed');
-        }
-        // Quota and transient failures both land here. Backoff is the whole strategy;
-        // the LM API is rate-limited and a fan-out is exactly what trips it.
-        await sleep(2000 * Math.pow(2, attempt) + Math.floor(Math.random() * 500));
-        attempt++;
-      }
-    }
-
-    const jsonText = extractJson(raw);
-    let parsed: unknown = null;
-    let errs: string[];
-    if (jsonText === null) {
-      errs = ['root: no JSON object found in the response'];
-    } else {
-      try {
-        parsed = JSON.parse(jsonText);
-        errs = validate(cell.seat, parsed);
-      } catch (e) {
-        errs = [`root: JSON.parse failed — ${(e as Error).message}`];
-      }
-    }
-
-    if (errs.length === 0) {
-      return {
-        ...base,
-        ok: true,
-        ended_at: new Date().toISOString(),
-        duration_ms: Date.now() - t0,
-        raw_text: raw,
-        output_chars: raw.length,
-        repairs,
-        parsed,
-        lint_flags: lint(cell.seat, parsed),
-      };
-    }
-
-    if (repairs >= cfg.maxRepairs) {
-      return {
-        ...base,
-        ok: false,
-        error: `schema validation failed after ${repairs} repair(s)`,
-        error_code: 'SchemaInvalid',
-        ended_at: new Date().toISOString(),
-        duration_ms: Date.now() - t0,
-        raw_text: raw,
-        output_chars: raw.length,
-        repairs,
-        validation_errors: errs,
-      };
-    }
-
-    repairs++;
-    messages.push(vscode.LanguageModelChatMessage.Assistant(raw));
-    messages.push(
-      vscode.LanguageModelChatMessage.User(
-        `Your response failed schema validation:\n\n${errs.map((e) => `  - ${e}`).join('\n')}\n\n` +
-          `Return the corrected JSON object only, in a \`\`\`json fenced block. ` +
-          `Do not change your findings — only fix the serialization.`
-      )
-    );
-  }
 }

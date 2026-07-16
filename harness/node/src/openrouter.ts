@@ -1,0 +1,239 @@
+/**
+ * OpenRouter client.
+ *
+ * Three things here are not incidental, and getting any of them wrong silently
+ * corrupts the experiment rather than failing it.
+ *
+ * 1. PROVIDER PINNING. OpenRouter load-balances the same model slug across providers
+ *    at different quantizations — int4 here, fp16 there — chosen by a price-weighted
+ *    policy that can differ between two requests a second apart. A replicate served at
+ *    int4 is not a replicate of the fp16 one, and nothing in the output says so. So
+ *    `provider.order` is pinned and `allow_fallbacks` is false: the request either goes
+ *    where you said or it fails. Failing is the correct behaviour — a cell that silently
+ *    ran somewhere else is worse than a missing cell, because a missing cell is visible.
+ *
+ * 2. PROVENANCE COSTS AN EXTRA CALL. The chat completion response does not say which
+ *    provider served it. Only `/generation?id=` does. So every cell makes a follow-up
+ *    call. Without it, provider drift is indistinguishable from sampling variance —
+ *    which is the one distinction this whole harness exists to make.
+ *
+ * 3. NO NATIVE STRUCTURED OUTPUTS. OpenRouter supports `response_format: json_schema`
+ *    for some models and silently degrades to `json_object` for others unless
+ *    `require_parameters` is set. Enforcing a schema natively on GPT and by prompt-repair
+ *    on Llama confounds model with enforcement mechanism, and enforcement changes output
+ *    distributions. Every arm gets the same prompt-and-repair loop. Uniformity beats
+ *    per-model optimality when the model IS the independent variable.
+ */
+
+const DEFAULT_BASE = 'https://openrouter.ai/api/v1';
+
+export interface ModelSpec {
+  /** OpenRouter slug, e.g. "anthropic/claude-sonnet-4". */
+  family: string;
+  /** provider.order. Pin it, or replicates drift across serving stacks. */
+  providers?: string[];
+  /** e.g. ["fp16"]. Only meaningful for open-weight models with multiple hosts. */
+  quantizations?: string[];
+}
+
+export interface ModelInfo {
+  id: string;
+  name?: string;
+  context_length?: number;
+  /** USD per token, as decimal strings. */
+  pricing?: { prompt?: string; completion?: string; request?: string };
+  top_provider?: { context_length?: number; max_completion_tokens?: number };
+}
+
+export interface ChatUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  /** Authoritative per-request USD. This is the number the capstone said was never counted. */
+  cost?: number;
+  cost_details?: unknown;
+}
+
+export interface ChatResult {
+  text: string;
+  generationId: string;
+  model: string;
+  usage?: ChatUsage;
+  finishReason?: string;
+}
+
+export interface GenerationInfo {
+  provider_name?: string;
+  model?: string;
+  total_cost?: number;
+  native_tokens_prompt?: number;
+  native_tokens_completion?: number;
+  finish_reason?: string;
+}
+
+export class OpenRouterError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** True when retrying cannot help: bad key, no credit, impossible provider pin. */
+    readonly fatal: boolean
+  ) {
+    super(message);
+    this.name = 'OpenRouterError';
+  }
+}
+
+/** 401 bad key, 402 out of credit, 403 blocked, 404 no such model. Backoff cannot fix these. */
+const FATAL_STATUS = new Set([400, 401, 402, 403, 404]);
+
+export class OpenRouter {
+  private modelCache: ModelInfo[] | null = null;
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly baseUrl: string = DEFAULT_BASE,
+    private readonly appTitle = 'panel-harness'
+  ) {
+    if (!apiKey) {
+      throw new Error('OPENROUTER_API_KEY is not set');
+    }
+  }
+
+  private headers(): Record<string, string> {
+    return {
+      Authorization: `Bearer ${this.apiKey}`,
+      'Content-Type': 'application/json',
+      'X-Title': this.appTitle,
+    };
+  }
+
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, { ...init, headers: this.headers() });
+    } catch (e) {
+      throw new OpenRouterError(`network failure: ${(e as Error).message}`, 0, false);
+    }
+    const body = await res.text();
+    if (!res.ok) {
+      throw new OpenRouterError(
+        `HTTP ${res.status}: ${body.slice(0, 400)}`,
+        res.status,
+        FATAL_STATUS.has(res.status)
+      );
+    }
+    try {
+      return JSON.parse(body) as T;
+    } catch {
+      throw new OpenRouterError(`unparseable response: ${body.slice(0, 200)}`, res.status, false);
+    }
+  }
+
+  /** Every model this key can reach, with context length and pricing. */
+  async models(): Promise<ModelInfo[]> {
+    if (!this.modelCache) {
+      const r = await this.request<{ data: ModelInfo[] }>('/models');
+      this.modelCache = r.data ?? [];
+    }
+    return this.modelCache;
+  }
+
+  async model(slug: string): Promise<ModelInfo | undefined> {
+    return (await this.models()).find((m) => m.id === slug);
+  }
+
+  async chat(
+    spec: ModelSpec,
+    messages: { role: 'user' | 'assistant'; content: string }[],
+    opts: { temperature: number }
+  ): Promise<ChatResult> {
+    const provider: Record<string, unknown> = { allow_fallbacks: false };
+    if (spec.providers?.length) {
+      provider.order = spec.providers;
+    }
+    if (spec.quantizations?.length) {
+      provider.quantizations = spec.quantizations;
+    }
+
+    const r = await this.request<{
+      id: string;
+      model: string;
+      choices: { message?: { content?: string }; finish_reason?: string }[];
+      usage?: ChatUsage;
+    }>('/chat/completions', {
+      method: 'POST',
+      body: JSON.stringify({
+        model: spec.family,
+        messages,
+        temperature: opts.temperature,
+        // Ask for the authoritative cost inline rather than inferring it from a price list.
+        usage: { include: true },
+        provider,
+      }),
+    });
+
+    const choice = r.choices?.[0];
+    return {
+      text: choice?.message?.content ?? '',
+      generationId: r.id,
+      model: r.model,
+      usage: r.usage,
+      finishReason: choice?.finish_reason,
+    };
+  }
+
+  /**
+   * Which provider actually served a generation, and what it really cost.
+   *
+   * The record is written asynchronously upstream, so a request immediately after the
+   * completion can 404. Retry briefly. Returns null rather than throwing: losing
+   * provenance should degrade the row, not lose the cell we already paid for.
+   */
+  async generation(id: string, attempts = 4): Promise<GenerationInfo | null> {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        const r = await this.request<{ data: GenerationInfo }>(
+          `/generation?id=${encodeURIComponent(id)}`
+        );
+        if (r.data) {
+          return r.data;
+        }
+      } catch (e) {
+        if (e instanceof OpenRouterError && e.fatal && e.status !== 404) {
+          return null;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 400 * Math.pow(2, i)));
+    }
+    return null;
+  }
+}
+
+/**
+ * Rough token estimate for pre-flight guards and cost projection.
+ *
+ * ~4 chars/token, which is wrong for every model and close enough for both jobs it has:
+ * refusing a document that obviously will not fit, and printing a projected spend with
+ * the right number of digits before the decimal point. Actual counts come back in
+ * `usage` and are what the ledger records — this is never used as a measurement.
+ */
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
+export function projectCostUsd(
+  info: ModelInfo | undefined,
+  inputTokens: number,
+  outputTokens: number
+): number | null {
+  const p = Number(info?.pricing?.prompt);
+  const c = Number(info?.pricing?.completion);
+  if (!Number.isFinite(p) || !Number.isFinite(c)) {
+    return null;
+  }
+  return inputTokens * p + outputTokens * c;
+}
+
+export function contextLimit(info: ModelInfo | undefined): number | null {
+  return info?.top_provider?.context_length ?? info?.context_length ?? null;
+}

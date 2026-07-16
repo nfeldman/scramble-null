@@ -1,6 +1,6 @@
-extension/node_modules/
-extension/out/
-extension/*.vsix
+node/node_modules/
+node/out/
+node/*.vsix
 runs/*.jsonl
 runs/models-discovered.json
 runs/canon.json

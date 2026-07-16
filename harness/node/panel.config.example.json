@@ -1,0 +1,36 @@
+{
+  "_comment": [
+    "Copy to panel.config.json and edit. Paths are relative to this file.",
+    "",
+    "Run `npm run cli -- --models` FIRST. Then pin `providers` for every model: OpenRouter",
+    "load-balances the same slug across providers at different quantizations, and two cells",
+    "served by different stacks are not replicates of each other. Nothing in the output will",
+    "tell you it happened — the CLI warns after the fact by comparing provider_name across",
+    "the ledger, which is a detector, not a fix.",
+    "",
+    "Choose model families from different LINEAGES, not just different vendors. Distilled",
+    "models correlate with what they distilled from, so the vendor label is a guess and",
+    "monoculture_diagnostic is the measurement.",
+    "",
+    "This example points at the NEGATIVE CONTROL with the DE-LEADED prompts, because that",
+    "is the pair that has to be run first: the control has no §7 to attack, so the leaded",
+    "arm would measure what a seat does when its leads point at nothing."
+  ],
+
+  "studyDocument": "../controls/NCT01727414-design.md",
+  "promptFile": "../../adversarial-design-review-panel-deleaded.md",
+  "outputDir": "../runs/control-deleaded",
+
+  "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
+  "replicates": 10,
+  "temperature": 1.0,
+  "concurrency": 4,
+  "maxRepairs": 2,
+  "expectedOutputTokens": 8000,
+
+  "models": [
+    { "family": "anthropic/claude-sonnet-4", "providers": ["anthropic"] },
+    { "family": "openai/gpt-4o", "providers": ["openai"] },
+    { "family": "google/gemini-2.0-flash-001", "providers": ["google-ai-studio"] }
+  ]
+}

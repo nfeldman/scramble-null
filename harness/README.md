@@ -1,36 +1,32 @@
 # Panel harness
 
 Machinery for running `adversarial-design-review-panel.md` as a measured experiment
-rather than a single draw, using GitHub Copilot as the model provider.
+rather than a single draw.
 
-## Why VS Code and not Zed
+## Two runners, one experiment
 
-Zed is the better editor and it is the one installed here, but the decision was not
-close, and it was not about the editor.
+**`node/src/cli.ts` — OpenRouter. The primary path.** A plain HTTP API: no editor, no
+extension, no consent dialog. It reaches every lineage rather than one vendor's
+entitlement list, it returns `usage.cost` inline so spend is measured rather than
+estimated, and it is built for batch. Use this for real fan-outs.
 
-The harness needs to pick a model **per request**, programmatically, so that a
-(seat × model × replicate) fan-out is a loop rather than an afternoon of clicking.
-Only VS Code exposes that:
+**`node/src/extension.ts` — VS Code + Copilot. The secondary path.** Kept because a
+Copilot subscription is flat-rate and useful for interactive spot checks. It exists at
+all because `vscode.lm.selectChatModels({vendor:'copilot', family})` is the only
+extension-facing API that picks a Copilot model per request — Zed's model layer is
+internal Rust that WASM extensions cannot reach, so for Copilot the editor question had
+exactly one answer. But Copilot's LM API is rate-limited and documented as not for batch
+use, and a 300-cell fan-out is batch by any reading.
 
-- **VS Code**: `vscode.lm.selectChatModels({vendor: 'copilot', family})` is a stable,
-  documented, extension-facing API. An extension enumerates the models your
-  subscription actually entitles you to and drives them directly. This is the whole
-  ballgame.
-- **Zed**: its `LanguageModelProvider` / `stream_completion()` layer is *internal
-  Rust*. Extensions are WASM and cannot reach it. Copilot in Zed is available through
-  the Agent panel UI and through ACP agents — both of which are for a human driving
-  one conversation, not for a batch fan-out.
-
-So: VS Code, and the model picks live in `panel.models` in settings.
-
-Copilot is also the point, not a convenience. Your capstone named breaking the
-all-Claude monoculture as the single highest-value next test, and a Copilot
-subscription is the cheapest route to a non-Claude challenger that exists — flat
-rate, no second API key, no per-token bill for a 180-cell fan-out.
+Both drive the *same* planner, blinding projection, order permutation, scramble and
+schema, from `plan.ts` and `schema.ts`. Only the transport differs. That is deliberate:
+a cross-provider comparison must not also be a cross-harness comparison.
 
 ## Layout
 
-    extension/     VS Code extension. The ONLY stochastic part. Draws samples.
+    node/          Model callers. The ONLY stochastic part. Draws samples.
+                   src/cli.ts        standalone OpenRouter runner (primary)
+                   src/extension.ts  VS Code + Copilot (secondary)
     analysis/      Standard-library Python. Counts them, gates them, refuses to pool
                    the ones that are not comparable. Never calls a model.
     sim/           Standard-library Python. The trial's data-generating process.
@@ -39,10 +35,11 @@ rate, no second API key, no per-token bill for a 180-cell fan-out.
 The split is the design. Everything that can be deterministic is deterministic and
 tested; the model is confined to the part that genuinely needs judgment.
 
-## What you can run right now, without Copilot
+## What you can run right now, without spending anything
 
-    cd analysis && python3 -m unittest discover -s tests -t .    # 58 tests
-    cd sim      && python3 -m unittest discover -s tests -t .    # 22 tests
+    cd analysis && python3 -m unittest discover -s tests -t .    # 107 tests
+    cd sim      && python3 -m unittest discover -s tests -t .    #  22 tests
+    cd node     && npm test                                      #  19 tests
 
     cd sim && python3 crossover.py      # P1, P3, P6 as arithmetic
     cd sim && python3 tailrisk.py       # P4 as a Poisson tail
@@ -64,30 +61,41 @@ bugs in this code the first time it ran, which is the argument for it.
    chain of custody starts there. The harness hashes it and pins the hash to every
    cell; two document versions are never pooled.
 
-2. Build and load the extension:
+2. Build:
 
-       cd extension && npm install && npm run compile
+       cd node && npm install && npm run compile
 
-   Then open `extension/` in VS Code and press F5 (Extension Development Host).
+3. **`npm run cli -- --models`** — run this first, always. Prints every model the key
+   reaches, with context length and $/Mtok. Pick families from different *lineages*, not
+   just different vendors: a distilled model correlates with what it distilled from, so
+   the vendor label is a guess and `monoculture_diagnostic` is the measurement.
 
-3. **Panel: Discover Copilot Models** — run this first, always. The published family
-   list is stale and entitlements differ per account; the harness enumerates at
-   runtime and writes what it found to `runs/models-discovered.json`. Set
-   `panel.models` from that output, choosing families from *different vendors* if you
-   want the cross-model contrast to mean anything.
+4. Copy `panel.config.example.json` to `panel.config.json` and **pin `providers` for
+   every model**. This is not optional hygiene. OpenRouter load-balances the same slug
+   across providers at different quantizations, chosen by a price-weighted policy that
+   can differ between two requests a second apart. A cell served at int4 is not a
+   replicate of the fp16 one, and the completion looks identical either way. The runner
+   sends `allow_fallbacks:false` always, and warns after the fact if `provider_name`
+   varies within a model — but that is a detector, not a fix.
 
-4. **Panel: Run Fan-Out** — pick a stage. The seams are load-bearing and the stages
-   are separate commands for that reason: read the ledger between them.
+5. **Project the spend before paying it:**
+
+       npm run cli -- --config panel.config.json --stage panelists --dry-run
+
+6. **Run a stage.** The seams are load-bearing and the stages are separate invocations
+   for that reason: read the ledger between them.
 
        precedence  ->  panelists  ->  null-arguer  ->  adjudicator
                                                   \->  swiss-cheese-null   (control)
 
-   Resumption is automatic: successful cells are skipped, failures retried. The LM API
-   is rate-limited and a fan-out is exactly what trips it, so `panel.concurrency`
-   defaults to 2 and backoff is the strategy.
+       npm run cli -- --config panel.config.json --stage panelists
 
-5. **Panel: Show Run Status** — cell counts, and a warning if the ledger has picked up
-   more than one content key.
+   Resumption is automatic: successful cells are skipped, failures retried. Each cell
+   costs one extra call to `/generation`, because the chat response does not say which
+   provider served it and provenance you cannot record is provenance you do not have.
+
+   *(Copilot path: open `node/` in VS Code, F5, then the `Panel: Discover Copilot
+   Models` / `Panel: Run Fan-Out` / `Panel: Show Run Status` commands.)*
 
 Then:
 

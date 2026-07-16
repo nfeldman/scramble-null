@@ -71,7 +71,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Copilot model families to run each seat on, e.g. [\"gpt-4o\", \"claude-3.5-sonnet\"]. Run 'Panel: Discover Copilot Models' first — availability depends on your subscription, not on the docs. Empty means: fail loudly rather than silently pick one."
+          "description": "Copilot model families to run each seat on, e.g. [\"gpt-4o\", \"claude-3.5-sonnet\"]. Run 'Panel: Discover Copilot Models' first \u2014 availability depends on your subscription, not on the docs. Empty means: fail loudly rather than silently pick one."
         },
         "panel.replicates": {
           "type": "number",
@@ -98,7 +98,9 @@
   },
   "scripts": {
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "test": "tsc -p ./ && node --test out/*.test.js",
+    "cli": "node out/cli.js"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

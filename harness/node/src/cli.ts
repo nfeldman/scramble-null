@@ -1,0 +1,452 @@
+#!/usr/bin/env node
+/**
+ * Standalone OpenRouter runner. No editor, no extension, no consent dialog.
+ *
+ *   export OPENROUTER_API_KEY=sk-or-...
+ *   node out/cli.js --config panel.config.json --stage panelists --dry-run
+ *   node out/cli.js --config panel.config.json --stage panelists
+ *   node out/cli.js --models
+ *
+ * This is the primary path. The VS Code extension stays because a Copilot subscription
+ * is flat-rate and handy for interactive spot checks, but its LM API is rate-limited and
+ * documented as not-for-batch, and a 300-cell fan-out is batch by any reading.
+ *
+ * Everything that decides what the experiment IS — planning, blinding, order
+ * permutation, the null-model scramble, the schema — lives in plan.ts/schema.ts and is
+ * shared byte-for-byte with the Copilot path. Only the transport differs. That is the
+ * point: a cross-provider comparison must not also be a cross-harness comparison.
+ */
+
+import * as fs from 'fs/promises';
+import * as path from 'path';
+import { parseSeatPrompts, promptSeatFor, ALL_SEATS } from './prompts';
+import { Cell, RunConfig, Stage, assembleUpstream, lint, planCells } from './plan';
+import { envelopeFor, seatKind, validate } from './schema';
+import { CellRecord, Ledger, writeManifest } from './store';
+import {
+  ModelSpec,
+  OpenRouter,
+  OpenRouterError,
+  contextLimit,
+  estimateTokens,
+  projectCostUsd,
+} from './openrouter';
+import { extractJson, pool, sha256, sleep } from './util';
+
+interface Config {
+  studyDocument: string;
+  promptFile: string;
+  outputDir: string;
+  seats?: string[];
+  replicates: number;
+  temperature: number;
+  concurrency: number;
+  maxRepairs: number;
+  /** Only used to project spend in --dry-run. */
+  expectedOutputTokens?: number;
+  models: ModelSpec[];
+}
+
+const STAGES: Stage[] = ['precedence', 'panelists', 'null-arguer', 'adjudicator', 'swiss-cheese-null'];
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+function flag(name: string): boolean {
+  return process.argv.includes(`--${name}`);
+}
+
+function usd(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) {
+    return '     ?';
+  }
+  return n < 0.01 ? `$${n.toFixed(5)}` : `$${n.toFixed(2)}`;
+}
+
+// --- the single-cell request ------------------------------------------------
+
+async function runCell(
+  cell: Cell,
+  cfg: RunConfig,
+  specs: Map<string, ModelSpec>,
+  or: OpenRouter,
+  ledger: Ledger
+): Promise<CellRecord> {
+  const prompt = cfg.prompts.get(promptSeatFor(cell.seat))!;
+  const envelope = envelopeFor(cell.seat);
+  const spec = specs.get(cell.family)!;
+  const started = new Date();
+  const t0 = Date.now();
+
+  const base: Record<string, unknown> = {
+    schema_version: 1,
+    run_id: cfg.runId,
+    cell_id: cell.cellId,
+    content_key: cell.contentKey,
+    seat: cell.seat,
+    seat_kind: seatKind(cell.seat),
+    replicate: cell.replicate,
+    model_family: cell.family,
+    model_id: cell.family,
+    model_version: '',
+    max_input_tokens: 0,
+    input_tokens: 0,
+    temperature: cfg.temperature,
+    prompt_sha: prompt.sha,
+    doc_sha: cfg.docSha,
+    envelope_sha: sha256(envelope),
+    started_at: started.toISOString(),
+    runner: 'openrouter',
+    provider_pin: spec.providers ?? null,
+    quantization_pin: spec.quantizations ?? null,
+  };
+
+  const fail = (err: unknown, code?: string): CellRecord =>
+    ({
+      ...base,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      error_code: code,
+      ended_at: new Date().toISOString(),
+      duration_ms: Date.now() - t0,
+      raw_text: '',
+      output_chars: 0,
+      repairs: 0,
+    }) as unknown as CellRecord;
+
+  let upstream: { text: string; order: string[] };
+  try {
+    upstream = assembleUpstream(cell, ledger);
+  } catch (e) {
+    return fail(e);
+  }
+  if (upstream.order.length) {
+    base.input_order = upstream.order;
+  }
+
+  const userText = `STUDY DOCUMENT\n\n${cfg.studyDoc}${upstream.text}\n\n---\n\n${prompt.text}\n\n${envelope}`;
+
+  const info = await or.model(cell.family);
+  const limit = contextLimit(info);
+  const est = estimateTokens(userText);
+  base.max_input_tokens = limit ?? 0;
+  base.input_tokens = est;
+  if (limit && est > limit) {
+    // Loud beats silent: a seat that never saw the document cannot be pooled with one
+    // that did, and the objection counts would quietly diverge.
+    return fail(
+      new Error(`input ~${est} tokens exceeds ${cell.family} context ${limit}`),
+      'ContextOverflow'
+    );
+  }
+
+  const messages: { role: 'user' | 'assistant'; content: string }[] = [
+    { role: 'user', content: userText },
+  ];
+  let repairs = 0;
+
+  for (;;) {
+    let raw = '';
+    let generationId = '';
+    let usage: Record<string, unknown> | undefined;
+
+    let attempt = 0;
+    for (;;) {
+      try {
+        const r = await or.chat(spec, messages, { temperature: cfg.temperature });
+        raw = r.text;
+        generationId = r.generationId;
+        usage = r.usage as unknown as Record<string, unknown>;
+        base.model_id = r.model || cell.family;
+        break;
+      } catch (e) {
+        const fatal = e instanceof OpenRouterError && e.fatal;
+        if (fatal || attempt >= 4) {
+          return fail(e, e instanceof OpenRouterError ? `HTTP${e.status}` : 'RequestFailed');
+        }
+        await sleep(2000 * Math.pow(2, attempt) + Math.floor(Math.random() * 500));
+        attempt++;
+      }
+    }
+
+    // Provenance. Costs a call; without it a provider swap looks like sampling noise.
+    const gen = generationId ? await or.generation(generationId) : null;
+    base.generation_id = generationId;
+    base.provider_name = gen?.provider_name ?? null;
+    base.cost_usd = (usage?.['cost'] as number) ?? gen?.total_cost ?? null;
+    base.native_prompt_tokens = gen?.native_tokens_prompt ?? usage?.['prompt_tokens'] ?? null;
+    base.native_completion_tokens =
+      gen?.native_tokens_completion ?? usage?.['completion_tokens'] ?? null;
+
+    const jsonText = extractJson(raw);
+    let parsed: unknown = null;
+    let errs: string[];
+    if (jsonText === null) {
+      errs = ['root: no JSON object found in the response'];
+    } else {
+      try {
+        parsed = JSON.parse(jsonText);
+        errs = validate(cell.seat, parsed);
+      } catch (e) {
+        errs = [`root: JSON.parse failed — ${(e as Error).message}`];
+      }
+    }
+
+    if (errs.length === 0) {
+      return {
+        ...base,
+        ok: true,
+        ended_at: new Date().toISOString(),
+        duration_ms: Date.now() - t0,
+        raw_text: raw,
+        output_chars: raw.length,
+        repairs,
+        parsed,
+        lint_flags: lint(cell.seat, parsed),
+      } as unknown as CellRecord;
+    }
+
+    if (repairs >= cfg.maxRepairs) {
+      return {
+        ...base,
+        ok: false,
+        error: `schema validation failed after ${repairs} repair(s)`,
+        error_code: 'SchemaInvalid',
+        ended_at: new Date().toISOString(),
+        duration_ms: Date.now() - t0,
+        raw_text: raw,
+        output_chars: raw.length,
+        repairs,
+        validation_errors: errs,
+      } as unknown as CellRecord;
+    }
+
+    repairs++;
+    messages.push({ role: 'assistant', content: raw });
+    messages.push({
+      role: 'user',
+      content:
+        `Your response failed schema validation:\n\n${errs.map((e) => `  - ${e}`).join('\n')}\n\n` +
+        `Return the corrected JSON object only, in a \`\`\`json fenced block. ` +
+        `Do not change your findings — only fix the serialization.`,
+    });
+  }
+}
+
+// --- commands ---------------------------------------------------------------
+
+async function listModels(or: OpenRouter): Promise<void> {
+  const models = await or.models();
+  models.sort((a, b) => a.id.localeCompare(b.id));
+  console.log(`${models.length} models reachable with this key\n`);
+  console.log(`  ${'slug'.padEnd(48)} ${'ctx'.padStart(8)} ${'$/Mtok in'.padStart(11)} ${'$/Mtok out'.padStart(11)}`);
+  for (const m of models) {
+    const p = Number(m.pricing?.prompt);
+    const c = Number(m.pricing?.completion);
+    console.log(
+      `  ${m.id.padEnd(48)} ${String(contextLimit(m) ?? '?').padStart(8)} ` +
+        `${(Number.isFinite(p) ? (p * 1e6).toFixed(2) : '?').padStart(11)} ` +
+        `${(Number.isFinite(c) ? (c * 1e6).toFixed(2) : '?').padStart(11)}`
+    );
+  }
+  console.log(
+    `\nPick families from DIFFERENT vendors, or the cross-model contrast measures nothing.\n` +
+      `Lineage is not vendor: distilled models correlate with what they distilled from, so\n` +
+      `treat the monoculture diagnostic as the measurement and the vendor label as a guess.`
+  );
+}
+
+async function main(): Promise<number> {
+  const or = new OpenRouter(process.env.OPENROUTER_API_KEY ?? '');
+
+  if (flag('models')) {
+    await listModels(or);
+    return 0;
+  }
+
+  const configPath = arg('config');
+  const stage = arg('stage') as Stage | undefined;
+  if (!configPath || !stage) {
+    console.error('usage: cli.js --config <file> --stage <stage> [--dry-run]');
+    console.error(`       cli.js --models`);
+    console.error(`stages: ${STAGES.join(' | ')}`);
+    return 2;
+  }
+  if (!STAGES.includes(stage)) {
+    console.error(`unknown stage "${stage}"; expected ${STAGES.join(' | ')}`);
+    return 2;
+  }
+
+  const root = path.dirname(path.resolve(configPath));
+  const cfgRaw = JSON.parse(await fs.readFile(configPath, 'utf8')) as Config;
+  const resolve = (p: string) => (path.isAbsolute(p) ? p : path.resolve(root, p));
+
+  const promptMd = await fs.readFile(resolve(cfgRaw.promptFile), 'utf8');
+  const studyDoc = await fs.readFile(resolve(cfgRaw.studyDocument), 'utf8');
+  const prompts = parseSeatPrompts(promptMd);
+  const missing = ALL_SEATS.filter((s) => !prompts.has(s));
+  if (missing.length) {
+    console.error(`WARNING: no frozen prompt parsed for: ${missing.join(', ')}`);
+  }
+
+  const specs = new Map(cfgRaw.models.map((m) => [m.family, m]));
+  const unpinned = cfgRaw.models.filter((m) => !m.providers?.length);
+  if (unpinned.length) {
+    console.error(
+      `\nWARNING: ${unpinned.map((m) => m.family).join(', ')} have no "providers" pin.\n` +
+        `OpenRouter may route replicates of the same model to different providers at\n` +
+        `different quantizations. Those are not replicates of each other, and nothing in\n` +
+        `the output will say so. Run --models, then pin.\n`
+    );
+  }
+
+  const runId = new Date().toISOString().replace(/[:.]/g, '-');
+  const cfg: RunConfig = {
+    stage,
+    seats: cfgRaw.seats ?? ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'],
+    models: cfgRaw.models.map((m) => m.family),
+    replicates: cfgRaw.replicates,
+    temperature: cfgRaw.temperature,
+    concurrency: cfgRaw.concurrency,
+    maxRepairs: cfgRaw.maxRepairs,
+    studyDoc,
+    docSha: sha256(studyDoc),
+    prompts,
+    runId,
+  };
+
+  const outDir = resolve(cfgRaw.outputDir);
+  const ledger = await Ledger.open(outDir);
+  const planned = planCells(cfg);
+  const todo = planned.filter((c) => !ledger.isDone(c.cellId, c.contentKey));
+
+  console.log(`\n=== ${stage} | run ${runId} ===`);
+  console.log(`  study doc:  ${cfgRaw.studyDocument} (sha ${cfg.docSha.slice(0, 12)})`);
+  console.log(`  prompts:    ${cfgRaw.promptFile} (${prompts.size} seats)`);
+  console.log(`  models:     ${cfg.models.join(', ')}`);
+  console.log(`  cells:      ${planned.length} planned, ${planned.length - todo.length} done, ${todo.length} to run`);
+  console.log(`  ledger:     ${ledger.path}`);
+
+  if (flag('dry-run')) {
+    const expectedOut = cfgRaw.expectedOutputTokens ?? 8000;
+    let total = 0;
+    let unknown = 0;
+    console.log(`\n  projection at ~${expectedOut} output tokens/cell (input is the real assembled prompt\n` +
+      `  where upstream exists, estimated at ~4 chars/token):\n`);
+    console.log(`  ${'model'.padEnd(44)} ${'cells'.padStart(6)} ${'in~'.padStart(9)} ${'proj.'.padStart(9)}`);
+    for (const family of cfg.models) {
+      const info = await or.model(family);
+      const cells = todo.filter((c) => c.family === family);
+      let inTok = 0;
+      for (const c of cells) {
+        let up = '';
+        try {
+          up = assembleUpstream(c, ledger).text;
+        } catch {
+          /* upstream not run yet; input is understated for this stage */
+        }
+        const p = cfg.prompts.get(promptSeatFor(c.seat));
+        inTok += estimateTokens(
+          `${cfg.studyDoc}${up}${p?.text ?? ''}${envelopeFor(c.seat)}`
+        );
+      }
+      const proj = projectCostUsd(info, inTok, expectedOut * cells.length);
+      if (proj === null) {
+        unknown++;
+      } else {
+        total += proj;
+      }
+      console.log(
+        `  ${family.padEnd(44)} ${String(cells.length).padStart(6)} ${String(inTok).padStart(9)} ${usd(proj).padStart(9)}`
+      );
+    }
+    console.log(`\n  projected total: ${usd(total)}${unknown ? ` (+${unknown} model(s) with unknown pricing)` : ''}`);
+    console.log(`  A projection is not a budget: output length is the term you do not control.`);
+    return 0;
+  }
+
+  if (todo.length === 0) {
+    console.log('\nNothing to run — every planned cell is already in the ledger.');
+    return 0;
+  }
+
+  await writeManifest(outDir, {
+    run_id: runId,
+    started_at: new Date().toISOString(),
+    stage,
+    prompt_file: cfgRaw.promptFile,
+    prompt_file_sha: sha256(promptMd),
+    study_document: cfgRaw.studyDocument,
+    doc_sha: cfg.docSha,
+    seats: [...new Set(planned.map((c) => c.seat))],
+    models: cfg.models,
+    replicates: cfg.replicates,
+    temperature: cfg.temperature,
+    concurrency: cfg.concurrency,
+    discovered_models: cfgRaw.models.map(
+      (m) => `${m.family}@${(m.providers ?? ['*']).join('|')}`
+    ),
+    extension_version: 'cli-0.1.0',
+  });
+
+  let done = 0;
+  let failed = 0;
+  let spend = 0;
+  console.log('');
+  await pool(todo, cfg.concurrency, async (cell) => {
+    const rec = await runCell(cell, cfg, specs, or, ledger);
+    await ledger.append(rec);
+    done++;
+    if (!rec.ok) {
+      failed++;
+    }
+    const cost = (rec as unknown as Record<string, unknown>)['cost_usd'] as number | null;
+    if (typeof cost === 'number') {
+      spend += cost;
+    }
+    const provider = ((rec as unknown as Record<string, unknown>)['provider_name'] as string) ?? '?';
+    console.log(
+      `  ${rec.ok ? 'ok  ' : 'FAIL'} [${String(done).padStart(3)}/${todo.length}] ${cell.cellId.padEnd(40)} ` +
+        `${String(rec.duration_ms).padStart(6)}ms ${usd(cost).padStart(9)} via ${provider}` +
+        `${rec.repairs ? ` repairs=${rec.repairs}` : ''}${rec.ok ? '' : `  ${rec.error_code}: ${rec.error}`}`
+    );
+  });
+
+  console.log(`\n${done - failed}/${todo.length} cells ok${failed ? `, ${failed} failed` : ''}. Spend: ${usd(spend)}`);
+
+  const providers = new Set(
+    ledger
+      .all()
+      .filter((r) => r.ok)
+      .map((r) => `${r.model_family}@${(r as unknown as Record<string, unknown>)['provider_name']}`)
+  );
+  const byModel = new Map<string, Set<string>>();
+  for (const p of providers) {
+    const [m, prov] = p.split('@');
+    if (!byModel.has(m)) {
+      byModel.set(m, new Set());
+    }
+    byModel.get(m)!.add(prov);
+  }
+  for (const [m, provs] of byModel) {
+    if (provs.size > 1) {
+      console.log(
+        `\n  WARNING: ${m} was served by ${provs.size} providers (${[...provs].join(', ')}).\n` +
+          `  Those cells are not replicates of each other. Pin "providers" and re-run them.`
+      );
+    }
+  }
+  if (failed) {
+    console.log('  Re-run the same command to retry failures; successful cells are skipped.');
+  }
+  return failed ? 1 : 0;
+}
+
+main().then(
+  (c) => process.exit(c),
+  (e) => {
+    console.error(`ERROR: ${e instanceof Error ? e.message : e}`);
+    process.exit(1);
+  }
+);
