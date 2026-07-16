@@ -127,20 +127,46 @@ def main() -> int:
                     )
                 )
 
-            rows.append(
-                cell(
-                    "precedence",
-                    family,
-                    rep,
-                    {
-                        "verdict": "OPEN-AND-IDENTIFIABLE",
-                        "claims": [],
-                        "searched": ["ADHD PTSD stimulant moderator"],
-                        "could_not_reach": [],
-                    },
-                    kind="precedence",
-                )
+            # Replicate 4 is planted with an access overclaim: it cites a paper as
+            # directly-read that it only ever saw in a search snippet. Section 12 must
+            # catch it, and verify_citation must NOT -- the DOI resolves fine.
+            overclaim = rep == 4
+            prec = cell(
+                "precedence",
+                family,
+                rep,
+                {
+                    "verdict": "OPEN-AND-IDENTIFIABLE",
+                    "claims": [
+                        {
+                            "claim": "the interaction has not been estimated in a crossover",
+                            "confidence": "Corroborated",
+                            "sources": [
+                                {
+                                    "title": "Sluggish cognitive tempo as a predictor of MPH response",
+                                    "url_or_doi": "10.4088/JCP.17m11553",
+                                    "access": "directly-read" if overclaim else "snippet",
+                                }
+                            ],
+                        }
+                    ],
+                    "searched": ["ADHD PTSD stimulant moderator"],
+                    "could_not_reach": [],
+                },
+                kind="precedence",
             )
+            prec["tools_offered"] = ["search_literature", "fetch_article", "search_trials"]
+            prec["tool_log"] = [
+                {
+                    "name": "search_literature",
+                    "ok": True,
+                    "ms": 900,
+                    "args": {"query": "ADHD PTSD stimulant moderator"},
+                    "snippet_ids": ["10.4088/JCP.17m11553"],
+                    "summary": "12 hits, 10 returned",
+                }
+            ]
+            rows.append(prec)
 
             disp = [{"objection_id": f"{s}-1", "verdict": "SURVIVES", "argument": "stands"} for s in SEATS]
             if rep == 3:

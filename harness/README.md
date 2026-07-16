@@ -39,7 +39,7 @@ tested; the model is confined to the part that genuinely needs judgment.
 
     cd analysis && python3 -m unittest discover -s tests -t .    # 107 tests
     cd sim      && python3 -m unittest discover -s tests -t .    #  22 tests
-    cd node     && npm test                                      #  19 tests
+    cd node     && npm test                                      #  35 tests
 
     cd sim && python3 crossover.py      # P1, P3, P6 as arithmetic
     cd sim && python3 tailrisk.py       # P4 as a Poisson tail
@@ -127,6 +127,26 @@ Asserted worry may block is not, and does not.
 **Blinding is structural.** The null-arguer's input is built by projecting objection
 records onto allowed fields — `confidence` never reaches the prompt. Order is
 permuted per-cell with a recorded seed, so position bias is measurable.
+
+**The seats can search, and what they searched is on the record.** Four keyless tools —
+Europe PMC (~33M records, 10M full texts), ClinicalTrials.gov, FDA labels — given to the
+investigating seats only: the adjudicator invents no objections and the Null-Arguer
+argues from the document it was handed, so neither searches.
+
+FAERS is deliberately absent. It is free and keyless and returns a number for any query,
+and that number cannot be a rate — spontaneous reporting has no denominator. P4's whole
+argument is a rate times an exposure, so handing it a report count invites exactly the
+fabrication `references/sources.md` warns about, with an API behind it to make it look
+sourced. `search_drug_label` returns trial-derived incidence, which has a denominator.
+
+The log matters as much as the results. `fetch_article` records every identifier of a
+paper whose full text it actually returned; `search_literature` records ids as snippets.
+That turns two self-reported disciplines into mechanical checks. "Don't out-read your
+reading" is now testable: a seat claiming `access: "directly-read"` for a paper it only
+saw an abstract of is caught by `verify_access.py` — and `verify_citation` cannot catch
+that one, because the DOI resolves and the figure may even match. And "no prior art found
+is only admissible if you say what you searched" is checked against the queries actually
+issued rather than the ones claimed.
 
 **Loci are checked, not believed.** `verify_locus.py` matches claimed quotes against
 the study document. An objection that cannot be anchored goes where the panel's own

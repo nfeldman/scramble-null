@@ -24,6 +24,7 @@ import { Cell, RunConfig, Stage, assembleUpstream, lint, planCells } from './pla
 import { envelopeFor, seatKind, validate } from './schema';
 import { CellRecord, Ledger, writeManifest } from './store';
 import {
+  ChatMessage,
   ModelSpec,
   OpenRouter,
   OpenRouterError,
@@ -31,6 +32,7 @@ import {
   estimateTokens,
   projectCostUsd,
 } from './openrouter';
+import { ToolBox, toolsForSeat } from './tools';
 import { extractJson, pool, sha256, sleep } from './util';
 
 interface Config {
@@ -44,6 +46,10 @@ interface Config {
   maxRepairs: number;
   /** Only used to project spend in --dry-run. */
   expectedOutputTokens?: number;
+  /** Give the investigating seats search tools. Default true. */
+  tools?: boolean;
+  /** Cap on tool round-trips per cell. Default 12. */
+  maxToolRounds?: number;
   models: ModelSpec[];
 }
 
@@ -71,7 +77,8 @@ async function runCell(
   cfg: RunConfig,
   specs: Map<string, ModelSpec>,
   or: OpenRouter,
-  ledger: Ledger
+  ledger: Ledger,
+  opts: { tools: boolean; maxToolRounds: number }
 ): Promise<CellRecord> {
   const prompt = cfg.prompts.get(promptSeatFor(cell.seat))!;
   const envelope = envelopeFor(cell.seat);
@@ -101,6 +108,13 @@ async function runCell(
     provider_pin: spec.providers ?? null,
     quantization_pin: spec.quantizations ?? null,
   };
+
+  // Only the investigating seats get tools: the adjudicator invents no objections and
+  // the Null-Arguer argues from the document it was handed. Recorded either way, so the
+  // analysis never has to infer whether a seat could search.
+  const tools = opts.tools ? toolsForSeat(cell.seat) : undefined;
+  const toolbox = new ToolBox();
+  base.tools_offered = tools ? tools.map((t) => t.function.name) : [];
 
   const fail = (err: unknown, code?: string): CellRecord =>
     ({
@@ -141,40 +155,86 @@ async function runCell(
     );
   }
 
-  const messages: { role: 'user' | 'assistant'; content: string }[] = [
-    { role: 'user', content: userText },
-  ];
+  const messages: ChatMessage[] = [{ role: 'user', content: userText }];
   let repairs = 0;
+  let cost = 0;
 
   for (;;) {
     let raw = '';
     let generationId = '';
     let usage: Record<string, unknown> | undefined;
 
-    let attempt = 0;
+    // Tool loop. Each round is a real request, so cost accrues here and is summed
+    // rather than taken from the final call alone.
+    let toolRounds = 0;
     for (;;) {
-      try {
-        const r = await or.chat(spec, messages, { temperature: cfg.temperature });
-        raw = r.text;
-        generationId = r.generationId;
-        usage = r.usage as unknown as Record<string, unknown>;
-        base.model_id = r.model || cell.family;
-        break;
-      } catch (e) {
-        const fatal = e instanceof OpenRouterError && e.fatal;
-        if (fatal || attempt >= 4) {
-          return fail(e, e instanceof OpenRouterError ? `HTTP${e.status}` : 'RequestFailed');
+      let attempt = 0;
+      let r;
+      for (;;) {
+        try {
+          r = await or.chat(spec, messages, { temperature: cfg.temperature, tools });
+          break;
+        } catch (e) {
+          const fatal = e instanceof OpenRouterError && e.fatal;
+          if (fatal || attempt >= 4) {
+            return fail(e, e instanceof OpenRouterError ? `HTTP${e.status}` : 'RequestFailed');
+          }
+          await sleep(2000 * Math.pow(2, attempt) + Math.floor(Math.random() * 500));
+          attempt++;
         }
-        await sleep(2000 * Math.pow(2, attempt) + Math.floor(Math.random() * 500));
-        attempt++;
       }
+      base.model_id = r.model || cell.family;
+      if (typeof r.usage?.cost === 'number') {
+        cost += r.usage.cost;
+      }
+
+      if (r.toolCalls?.length && toolRounds < opts.maxToolRounds) {
+        toolRounds++;
+        messages.push({ role: 'assistant', content: r.text || null, tool_calls: r.toolCalls });
+        for (const tc of r.toolCalls) {
+          let args: unknown = {};
+          try {
+            args = JSON.parse(tc.function.arguments || '{}');
+          } catch {
+            /* hand the malformed call back as a tool error rather than dying */
+          }
+          const content = await toolbox.execute(tc.function.name, args);
+          messages.push({ role: 'tool', tool_call_id: tc.id, name: tc.function.name, content });
+        }
+        continue;
+      }
+
+      if (r.toolCalls?.length) {
+        // Out of rounds. Tell the seat plainly rather than truncating mid-investigation:
+        // an ungrounded claim it knows is ungrounded becomes needs-verify, which the
+        // gate handles. A silent cut-off becomes an ungrounded claim it thinks is grounded.
+        messages.push({ role: 'assistant', content: r.text || null, tool_calls: r.toolCalls });
+        for (const tc of r.toolCalls) {
+          messages.push({
+            role: 'tool',
+            tool_call_id: tc.id,
+            name: tc.function.name,
+            content: `TOOL BUDGET EXHAUSTED (${opts.maxToolRounds} rounds). No further searches are possible. Finish now: mark anything you could not ground as needs-verify with the query that would settle it.`,
+          });
+        }
+        opts = { ...opts, maxToolRounds: -1 };
+        continue;
+      }
+
+      raw = r.text;
+      generationId = r.generationId;
+      usage = r.usage as unknown as Record<string, unknown>;
+      break;
     }
+    base.tool_rounds = toolRounds;
+    base.tool_log = toolbox.log;
 
     // Provenance. Costs a call; without it a provider swap looks like sampling noise.
     const gen = generationId ? await or.generation(generationId) : null;
     base.generation_id = generationId;
     base.provider_name = gen?.provider_name ?? null;
-    base.cost_usd = (usage?.['cost'] as number) ?? gen?.total_cost ?? null;
+    // Sum across the tool loop, not just the last call.
+    base.cost_usd = cost || (usage?.['cost'] as number) || gen?.total_cost || null;
     base.native_prompt_tokens = gen?.native_tokens_prompt ?? usage?.['prompt_tokens'] ?? null;
     base.native_completion_tokens =
       gen?.native_tokens_completion ?? usage?.['completion_tokens'] ?? null;
@@ -390,12 +450,27 @@ async function main(): Promise<number> {
     extension_version: 'cli-0.1.0',
   });
 
+  const runOpts = {
+    tools: cfgRaw.tools !== false,
+    maxToolRounds: cfgRaw.maxToolRounds ?? 12,
+  };
+  if (runOpts.tools) {
+    // Fail here rather than 40 cells in. A model without tool support does not error,
+    // it answers from memory, and its ungrounded objections look exactly like everyone
+    // else's grounded ones.
+    await or.assertToolSupport(cfgRaw.models);
+    console.log(`  tools:      on (max ${runOpts.maxToolRounds} rounds; panelists + precedence only)`);
+  } else {
+    console.log(`  tools:      OFF — every empirical claim will be needs-verify, and the`);
+    console.log(`              precedence probe cannot answer the question it is chartered with.`);
+  }
+
   let done = 0;
   let failed = 0;
   let spend = 0;
   console.log('');
   await pool(todo, cfg.concurrency, async (cell) => {
-    const rec = await runCell(cell, cfg, specs, or, ledger);
+    const rec = await runCell(cell, cfg, specs, or, ledger, runOpts);
     await ledger.append(rec);
     done++;
     if (!rec.ok) {

@@ -17,7 +17,15 @@
  *    call. Without it, provider drift is indistinguishable from sampling variance —
  *    which is the one distinction this whole harness exists to make.
  *
- * 3. NO NATIVE STRUCTURED OUTPUTS. OpenRouter supports `response_format: json_schema`
+ * 3. TOOLS ARE CAPABILITY, NOT PACKAGING. A seat that can search and a seat that cannot
+ *    are running different protocols, so tool support must be uniform across every model
+ *    in a run or the arms are not comparable. `assertToolSupport` preflights that against
+ *    `supported_parameters` and fails at config time rather than mid-fan-out, and
+ *    `require_parameters` stops OpenRouter routing to a provider that would silently drop
+ *    the tools. Note this is the opposite call from (4), and for a reason: serialization
+ *    should not change findings, capability does.
+ *
+ * 4. NO NATIVE STRUCTURED OUTPUTS. OpenRouter supports `response_format: json_schema`
  *    for some models and silently degrades to `json_object` for others unless
  *    `require_parameters` is set. Enforcing a schema natively on GPT and by prompt-repair
  *    on Llama confounds model with enforcement mechanism, and enforcement changes output
@@ -40,6 +48,8 @@ export interface ModelInfo {
   id: string;
   name?: string;
   context_length?: number;
+  /** e.g. ["tools", "response_format", ...]. Public, and the basis of the tool preflight. */
+  supported_parameters?: string[];
   /** USD per token, as decimal strings. */
   pricing?: { prompt?: string; completion?: string; request?: string };
   top_provider?: { context_length?: number; max_completion_tokens?: number };
@@ -54,12 +64,24 @@ export interface ChatUsage {
   cost_details?: unknown;
 }
 
+export interface ToolCallRaw {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export type ChatMessage =
+  | { role: 'user'; content: string }
+  | { role: 'assistant'; content: string | null; tool_calls?: ToolCallRaw[] }
+  | { role: 'tool'; content: string; tool_call_id: string; name?: string };
+
 export interface ChatResult {
   text: string;
   generationId: string;
   model: string;
   usage?: ChatUsage;
   finishReason?: string;
+  toolCalls?: ToolCallRaw[];
 }
 
 export interface GenerationInfo {
@@ -144,8 +166,8 @@ export class OpenRouter {
 
   async chat(
     spec: ModelSpec,
-    messages: { role: 'user' | 'assistant'; content: string }[],
-    opts: { temperature: number }
+    messages: ChatMessage[],
+    opts: { temperature: number; tools?: unknown[] }
   ): Promise<ChatResult> {
     const provider: Record<string, unknown> = { allow_fallbacks: false };
     if (spec.providers?.length) {
@@ -154,23 +176,32 @@ export class OpenRouter {
     if (spec.quantizations?.length) {
       provider.quantizations = spec.quantizations;
     }
+    if (opts.tools?.length) {
+      // Refuse a provider that would silently drop the tools and answer from memory.
+      provider.require_parameters = true;
+    }
+
+    const body: Record<string, unknown> = {
+      model: spec.family,
+      messages,
+      temperature: opts.temperature,
+      // Ask for the authoritative cost inline rather than inferring it from a price list.
+      usage: { include: true },
+      provider,
+    };
+    if (opts.tools?.length) {
+      body.tools = opts.tools;
+    }
 
     const r = await this.request<{
       id: string;
       model: string;
-      choices: { message?: { content?: string }; finish_reason?: string }[];
+      choices: {
+        message?: { content?: string; tool_calls?: ToolCallRaw[] };
+        finish_reason?: string;
+      }[];
       usage?: ChatUsage;
-    }>('/chat/completions', {
-      method: 'POST',
-      body: JSON.stringify({
-        model: spec.family,
-        messages,
-        temperature: opts.temperature,
-        // Ask for the authoritative cost inline rather than inferring it from a price list.
-        usage: { include: true },
-        provider,
-      }),
-    });
+    }>('/chat/completions', { method: 'POST', body: JSON.stringify(body) });
 
     const choice = r.choices?.[0];
     return {
@@ -179,7 +210,37 @@ export class OpenRouter {
       model: r.model,
       usage: r.usage,
       finishReason: choice?.finish_reason,
+      toolCalls: choice?.message?.tool_calls,
     };
+  }
+
+  /**
+   * Fail at config time if any model cannot use tools.
+   *
+   * Loud beats silent, and this failure is otherwise very quiet: a model without tool
+   * support does not error, it answers from memory. Its objections would look like
+   * everyone else's and be ungrounded, and the cross-model contrast would be measuring
+   * tool access while reporting it as model lineage.
+   */
+  async assertToolSupport(specs: ModelSpec[]): Promise<void> {
+    const all = await this.models();
+    const bad: string[] = [];
+    for (const s of specs) {
+      const info = all.find((m) => m.id === s.family);
+      if (!info) {
+        bad.push(`${s.family} (not found)`);
+      } else if (info.supported_parameters && !info.supported_parameters.includes('tools')) {
+        bad.push(`${s.family} (no tool support)`);
+      }
+    }
+    if (bad.length) {
+      throw new Error(
+        `these models cannot use the search tools: ${bad.join(', ')}. ` +
+          `A seat that can search and one that cannot are running different protocols, so a ` +
+          `run mixing them measures tool access and calls it model lineage. Either drop them ` +
+          `or set "tools": false for the whole run.`
+      );
+    }
   }
 
   /**

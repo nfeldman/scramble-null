@@ -14,6 +14,9 @@ Reports, in the order that matters:
   7. Chain-of-custody -- objections whose loci do not resolve against the document.
   8. The Swiss-cheese null -- whether the composition pass finds paths in noise.
   9. Citation resolution -- whether the pointers exist (--check-citations).
+ 10. Economics -- what it cost, per cell and per objection.
+ 11. Provider provenance -- whether replicates shared a serving stack.
+ 12. Access claims -- whether seats read what they say they read.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from panel_analysis import canon as canon_mod
-from panel_analysis import records, stats, verify_citation, verify_locus
+from panel_analysis import records, stats, verify_access, verify_citation, verify_locus
 from panel_analysis.adjudicate import validate_adjudication
 
 GENERATOR_SEATS = ["P1", "P2", "P3", "P4", "P5", "P6"]
@@ -375,6 +378,46 @@ def main() -> int:
             print("  different quantization. Pin `providers` in the config and re-run them.")
         else:
             print("\n  Every model was served by exactly one provider. Replicates are comparable.")
+
+    # --- 12. access claims ---------------------------------------------------
+    h1("12. ACCESS CLAIMS (tool log vs. what was claimed)")
+    if not prec_cells:
+        print("  No precedence cells yet.")
+    else:
+        toolless = [c for c in prec_cells if not verify_access.had_tools(c.raw)]
+        if toolless:
+            print(f"  {len(toolless)}/{len(prec_cells)} precedence cells ran with NO TOOLS.")
+            print("  Their literature claims are unverifiable and their precedence verdict is an")
+            print("  opinion about the literature rather than a finding from it. The panel calls")
+            print("  the precedence probe its single most important anti-vacuity move.")
+        overclaims = []
+        searchless = 0
+        for c in prec_cells:
+            if not isinstance(c.parsed, dict):
+                continue
+            for chk in verify_access.check_access_claims(c.raw, c.parsed):
+                if chk.verdict == "OVERCLAIMED":
+                    overclaims.append(chk)
+            probs = verify_access.check_search_claims(c.raw, c.parsed)
+            if probs:
+                searchless += 1
+                for x in probs[:2]:
+                    print(f"  {c.model_family} r{c.replicate}: {x}")
+
+        with_tools = [c for c in prec_cells if verify_access.had_tools(c.raw)]
+        if with_tools:
+            print(f"\n  tool use across {len(with_tools)} precedence cells:")
+            for c in with_tools[:6]:
+                print(f"    {c.model_family} r{c.replicate}: {verify_access.summarize_tool_use(c.raw)}")
+        if overclaims:
+            print(f"\n  {len(overclaims)} OVERCLAIMED source(s) — cited as directly-read, never fetched:")
+            for chk in overclaims[:10]:
+                print(f"    {chk}")
+            print("\n  This is the failure 'don't out-read your reading' exists to prevent, and the")
+            print("  one verify_citation cannot see: the pointer resolves, the figure may even")
+            print("  match, and the claim is still carrying more access than it earned.")
+        elif with_tools:
+            print("\n  No overclaimed access. Every directly-read citation was actually fetched.")
 
     print()
     return 0
