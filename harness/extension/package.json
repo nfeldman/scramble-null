@@ -1,0 +1,108 @@
+{
+  "name": "panel-runner",
+  "displayName": "Adversarial Panel Runner",
+  "description": "Fans the adversarial design-review panel out over Copilot models, enforces the objection schema, and writes an append-only run ledger.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "panel.discoverModels",
+        "title": "Panel: Discover Copilot Models",
+        "category": "Panel"
+      },
+      {
+        "command": "panel.run",
+        "title": "Panel: Run Fan-Out",
+        "category": "Panel"
+      },
+      {
+        "command": "panel.status",
+        "title": "Panel: Show Run Status",
+        "category": "Panel"
+      }
+    ],
+    "configuration": {
+      "title": "Adversarial Panel Runner",
+      "properties": {
+        "panel.promptFile": {
+          "type": "string",
+          "default": "adversarial-design-review-panel.md",
+          "description": "Workspace-relative path to the frozen panel markdown. Seat prompts are parsed out of its fenced blocks; the file's SHA is recorded with every cell."
+        },
+        "panel.studyDocument": {
+          "type": "string",
+          "default": "study-design.md",
+          "description": "Workspace-relative path to the study design under review. Its SHA is recorded with every cell; changing it invalidates prior cells rather than pooling them."
+        },
+        "panel.outputDir": {
+          "type": "string",
+          "default": "harness/runs",
+          "description": "Workspace-relative directory for the append-only JSONL ledger."
+        },
+        "panel.seats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6"
+          ],
+          "description": "Seat ids to run. Available: P1-P6, precedence, null-arguer, adjudicator."
+        },
+        "panel.models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Copilot model families to run each seat on, e.g. [\"gpt-4o\", \"claude-3.5-sonnet\"]. Run 'Panel: Discover Copilot Models' first — availability depends on your subscription, not on the docs. Empty means: fail loudly rather than silently pick one."
+        },
+        "panel.replicates": {
+          "type": "number",
+          "default": 5,
+          "description": "Independent replicates per (seat x model) cell. This is the sample size behind every recurrence rate; k=10 still only separates 'always' from 'sometimes'."
+        },
+        "panel.concurrency": {
+          "type": "number",
+          "default": 2,
+          "description": "Max in-flight requests. The Copilot LM API is rate-limited; keep this low."
+        },
+        "panel.temperature": {
+          "type": "number",
+          "default": 1,
+          "description": "Passed through as modelOptions.temperature. Recorded verbatim whether or not the backing model honors it."
+        },
+        "panel.maxRepairs": {
+          "type": "number",
+          "default": 2,
+          "description": "Schema-repair round trips allowed per cell before the cell is recorded as failed."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  }
+}

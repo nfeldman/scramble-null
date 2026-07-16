@@ -1,0 +1,8 @@
+extension/node_modules/
+extension/out/
+extension/*.vsix
+runs/*.jsonl
+runs/models-discovered.json
+runs/canon.json
+__pycache__/
+*.pyc

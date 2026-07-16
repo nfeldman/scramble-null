@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Turn a panel ledger into the numbers that decide whether to believe it.
+
+    python3 run_analysis.py ../runs/cells.jsonl --study ../../study-design.md
+
+Reports, in the order that matters:
+
+  1. Whether the cells are poolable at all (one content key, adequate n).
+  2. The monoculture diagnostic -- whether six seats are six lenses or one.
+  3. Recurrence rates with intervals -- which objections are findings and which are noise.
+  4. Confidence-gate reliability -- whether the rating that gates Blocking is stable.
+  5. Verdict distribution -- the actual output, as a distribution rather than a draw.
+  6. Authority-gate violations -- adjudications the gate forbids.
+  7. Chain-of-custody -- objections whose loci do not resolve against the document.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from panel_analysis import canon as canon_mod
+from panel_analysis import records, stats, verify_locus
+from panel_analysis.adjudicate import validate_adjudication
+
+GENERATOR_SEATS = ["P1", "P2", "P3", "P4", "P5", "P6"]
+
+
+def h1(t: str) -> None:
+    print(f"\n{'=' * 78}\n{t}\n{'=' * 78}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("ledger", type=Path)
+    ap.add_argument("--study", type=Path, help="study document, for chain-of-custody checking")
+    ap.add_argument("--canon", type=Path, help="frozen canon json (created on first run, reused after)")
+    ap.add_argument("--threshold", type=float, default=canon_mod.SIMILARITY_THRESHOLD)
+    args = ap.parse_args()
+
+    cells = records.load(args.ledger)
+    ok = [c for c in cells if c.ok]
+
+    h1("1. POOLABILITY")
+    print(f"  rows: {len(cells)}  ok: {len(ok)}  failed: {len(cells) - len(ok)}")
+    try:
+        key = records.require_single_content_key(cells)
+        print(f"  content key: {key} (single — cells are comparable)")
+    except ValueError as e:
+        print(f"  REFUSING TO POOL: {e}")
+        return 2
+
+    panel_cells = [c for c in ok if c.seat in GENERATOR_SEATS]
+    families = sorted({c.model_family for c in panel_cells})
+    replicates = sorted({c.replicate for c in panel_cells})
+    print(f"  models: {', '.join(families) or '(none)'}")
+    print(f"  replicates per cell: {len(replicates)}")
+    if len(replicates) < 2:
+        print("  WARNING: fewer than 2 replicates. Every rate below is a single draw with")
+        print("           no error term. This is the condition the harness exists to fix.")
+    if len(families) < 2:
+        print("  WARNING: one model family only. The monoculture diagnostic cannot run, and")
+        print("           seat agreement cannot be distinguished from shared priors.")
+
+    # --- canon ---------------------------------------------------------------
+    all_objections = [o for _, o in records.iter_objections(panel_cells)]
+    if not all_objections:
+        print("\nNo objections in the ledger. Nothing further to compute.")
+        return 0
+
+    # Objection ids are only unique WITHIN a cell: every replicate of P1 emits a
+    # "P1-1". Keying anything by the bare id silently collapses k replicates into one
+    # row and makes every rate below a lie -- so qualify by cell before canonicalizing.
+    obj_cell: dict[str, records.Cell] = {}
+    obj_body: dict[str, dict] = {}
+    qualified: list[dict] = []
+    for c, o in records.iter_objections(panel_cells):
+        uid = f"{c.seat}::{c.model_family}::r{c.replicate}::{o.get('id', '?')}"
+        body = dict(o)
+        body["id"] = uid
+        body["_local_id"] = str(o.get("id", "?"))
+        qualified.append(body)
+        obj_cell[uid] = c
+        obj_body[uid] = body
+
+    frozen = canon_mod.Canon.load(args.canon) if args.canon and args.canon.exists() else None
+    mapping, canon = canon_mod.assign(qualified, canon=frozen, threshold=args.threshold)
+    if args.canon:
+        canon.save(args.canon)
+
+    # --- 2. monoculture ------------------------------------------------------
+    h1("2. MONOCULTURE DIAGNOSTIC")
+    sets_by_cell: dict[tuple[str, str, int], set] = defaultdict(set)
+    for uid, cid in mapping.items():
+        sets_by_cell[obj_cell[uid].key].add(cid)
+    diag = stats.monoculture_diagnostic(dict(sets_by_cell))
+    for k, v in diag.items():
+        print(f"  {k:24s} {v:.3f}" if v == v else f"  {k:24s} n/a")
+    lift = diag.get("persona_lift", float("nan"))
+    if lift == lift:
+        if lift <= 0.0:
+            print("\n  READ: two different seats are no further apart than one seat is from")
+            print("  itself across replicates. On this evidence the six primaries are one model")
+            print("  wearing six hats, and their convergence is shared priors, not corroboration.")
+        else:
+            print(f"\n  READ: personas diverge {lift:.3f} more than resampling noise. The")
+            print("  construction rule is doing something. Compare against model_lift to see")
+            print("  whether another vendor would buy more independence than another seat.")
+
+    # --- 3. recurrence -------------------------------------------------------
+    h1("3. RECURRENCE RATES (Wilson 95%)")
+    denom: dict[tuple[str, str], int] = defaultdict(int)
+    for c in panel_cells:
+        denom[(c.seat, c.model_family)] += 1
+
+    hits: dict[tuple[str, str, str], set[int]] = defaultdict(set)
+    for uid, cid in mapping.items():
+        c = obj_cell[uid]
+        hits[(cid, c.seat, c.model_family)].add(c.replicate)
+
+    print(f"  {'canonical':<9} {'seat':<4} {'model':<22} {'k/n':>7} {'rate':>6}  {'95% CI':>14}  gloss")
+    rows = sorted(hits.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    for (cid, seat, family), reps in rows:
+        n = denom[(seat, family)]
+        k = len(reps)
+        lo, hi = stats.wilson_ci(k, n)
+        gloss = canon.entries[cid]["gloss"][:44].replace("\n", " ")
+        print(f"  {cid:<9} {seat:<4} {family:<22} {k:>3}/{n:<3} {k / n:>6.2f}  ({lo:.2f}, {hi:.2f})  {gloss}")
+    print(f"\n  {len(canon.entries)} canonical objections from {len(all_objections)} raw blocks.")
+    print("  An objection at 1/10 is a draw from a noise process, not a finding. The")
+    print("  interval is the honest width: at n=10, 8/10 spans roughly (0.49, 0.94).")
+
+    # --- 4. confidence gate --------------------------------------------------
+    h1("4. CONFIDENCE-GATE RELIABILITY")
+    # The unit is (seat, model, canonical objection); the coders are the replicates.
+    # That isolates the question the gate actually depends on: when this seat meets
+    # this objection again, does it rate it the same? Pooling seats into one unit
+    # would let six seats agreeing mask one seat flipping.
+    ratings: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for uid, cid in mapping.items():
+        c = obj_cell[uid]
+        conf = obj_body[uid].get("confidence")
+        if isinstance(conf, str):
+            ratings[(c.seat, c.model_family, cid)].append(conf)
+    multi = {k: v for k, v in ratings.items() if len(v) >= 2}
+    alpha = stats.confidence_alpha(multi)
+    print(f"  (seat x model x objection) units rated 2+ times: {len(multi)}")
+    unstable = sorted(
+        ((k, v) for k, v in multi.items() if len(set(v)) > 1),
+        key=lambda kv: -len(set(kv[1])),
+    )
+    for (seat, family, cid), labels in unstable[:8]:
+        print(f"    UNSTABLE {seat} {family} {cid}: {stats.distribution(labels)}")
+    print(f"  Krippendorff alpha (ordinal): {alpha:.3f}" if alpha == alpha else "  alpha: n/a (no unit rated twice)")
+    if alpha == alpha:
+        if alpha < 0.667:
+            print("\n  READ: below 0.667. The rating that gates Blocking is not stable across")
+            print("  replicates, so 'only Demonstrated may block' is a coin flip wearing a rule,")
+            print("  and every verdict downstream of the gate inherits that instability.")
+        elif alpha < 0.80:
+            print("\n  READ: 0.667-0.80. Tentative conclusions only.")
+        else:
+            print("\n  READ: >= 0.80. The gate is stable enough to carry the authority it is given.")
+
+    # --- 5. verdicts ---------------------------------------------------------
+    h1("5. VERDICT DISTRIBUTION")
+    adj = [c for c in ok if c.seat == "adjudicator"]
+    if not adj:
+        print("  No adjudicator cells yet.")
+    else:
+        verdicts = [str(c.parsed.get("verdict")) for c in adj if isinstance(c.parsed, dict)]
+        for v, n in stats.distribution(verdicts).items():
+            lo, hi = stats.wilson_ci(n, len(verdicts))
+            print(f"  {v:<32} {n:>3}/{len(verdicts):<3} ({lo:.2f}, {hi:.2f})")
+        ent = stats.normalized_entropy(verdicts)
+        print(f"\n  normalized entropy: {ent:.3f}")
+        if ent > 0.5:
+            print("  READ: the apparatus does not return a verdict, it returns a distribution.")
+            print("  Reporting the modal verdict as 'the panel's finding' would be reporting a")
+            print("  coin flip that happened to land.")
+
+    # --- 6. authority gate ---------------------------------------------------
+    h1("6. AUTHORITY-GATE VIOLATIONS")
+    # Confidences must be scoped to the (model, replicate) slice the adjudicator
+    # actually saw. A global map would import objections from other replicates -- where
+    # they may not exist at all -- and then report them as silently dropped.
+    conf_by_slice: dict[tuple[str, int], dict[str, str]] = defaultdict(dict)
+    for uid, body in obj_body.items():
+        c = obj_cell[uid]
+        conf_by_slice[(c.model_family, c.replicate)][body["_local_id"]] = str(body.get("confidence"))
+
+    violations = 0
+    for c in adj:
+        if not isinstance(c.parsed, dict):
+            continue
+        confidences = conf_by_slice.get((c.model_family, c.replicate), {})
+        nulls: dict[str, str] = {}
+        for nc in ok:
+            if nc.seat == "null-arguer" and nc.model_family == c.model_family and nc.replicate == c.replicate:
+                for d in (nc.parsed or {}).get("dispositions", []):
+                    nulls[str(d.get("objection_id"))] = str(d.get("verdict"))
+        prec = None
+        for pc in ok:
+            if pc.seat == "precedence" and pc.model_family == c.model_family and pc.replicate == c.replicate:
+                prec = str((pc.parsed or {}).get("verdict"))
+        if prec is None:
+            print(f"  {c.model_family} r{c.replicate}: no precedence cell — cannot check the verdict gate")
+            continue
+        errs = validate_adjudication(
+            live=(c.parsed.get("live") or []),
+            confidences=confidences,
+            null_verdicts=nulls,
+            verdict=str(c.parsed.get("verdict")),
+            precedence=prec,
+            composite_found=bool((c.parsed.get("swiss_cheese") or {}).get("composite_found")),
+            prereg_fixes=(c.parsed.get("prereg_fixes") or []),
+        )
+        for e in errs:
+            violations += 1
+            print(f"  {c.model_family} r{c.replicate}: {e}")
+    if adj and violations == 0:
+        print("  none — every adjudication sits inside the gate.")
+    elif violations:
+        print(f"\n  {violations} violation(s). Each is a hard error: the adjudicator assigned standing")
+        print("  the ledger does not support. This is the failure that looks most like diligence.")
+
+    # --- 7. chain of custody -------------------------------------------------
+    h1("7. CHAIN OF CUSTODY")
+    if not args.study:
+        print("  --study not given; skipped. Loci are self-reported until checked.")
+    elif not args.study.exists():
+        print(f"  {args.study} not found. Every §-reference in the ledger points into a document")
+        print("  that is not under version control, which is where chain of custody starts.")
+    else:
+        doc = args.study.read_text()
+        # One representative per canonical objection: the same locus repeated across
+        # replicates is one chain-of-custody question, not k of them.
+        reps: dict[str, dict] = {}
+        for uid, cid in mapping.items():
+            reps.setdefault(cid, obj_body[uid])
+        checks = verify_locus.check_all(list(reps.values()), doc)
+        bad = [c for c in checks if not c.anchored]
+        print(f"  {len(checks) - len(bad)}/{len(checks)} canonical objections anchor to the document.")
+        for c in bad[:20]:
+            print(f"  UNANCHORED {c.objection_id.split('::')[-1]:<8} {c.locus[:48]!r}")
+            for n in c.notes[:2]:
+                print(f"      {n}")
+        if bad:
+            print(f"\n  Under the panel's own rule these {len(bad)} belong in")
+            print("  concerns-I-could-not-anchor, not in the ledger where they can acquire standing.")
+
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
