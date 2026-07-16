@@ -82,6 +82,10 @@ async function cmdRun(): Promise<void> {
       { label: 'panelists', detail: 'The six seats, in parallel, cold.' },
       { label: 'null-arguer', detail: 'Over the pooled objections. Consumes the panelists stage.' },
       { label: 'adjudicator', detail: 'The only authority. Consumes the null-arguer stage.' },
+      {
+        label: 'swiss-cheese-null',
+        detail: 'Control: the same adjudicator over scrambled objections. Measures whether the composition pass finds fatal paths in noise.',
+      },
     ],
     { title: 'Which stage? (the seams are load-bearing — read the ledger between them)', ignoreFocusOut: true }
   );

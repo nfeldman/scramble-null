@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
 import { CellRecord, Ledger } from './store';
-import { SeatPrompt, GENERATOR_SEATS } from './prompts';
+import { SeatPrompt, GENERATOR_SEATS, ADJUDICATOR_NULL, promptSeatFor } from './prompts';
 import { envelopeFor, seatKind, validate } from './schema';
+import { scrambleObjections } from './nullmodel';
 import { extractJson, sha256, shortSha, sleep } from './util';
 import { pickModel } from './models';
 
-export type Stage = 'precedence' | 'panelists' | 'null-arguer' | 'adjudicator';
+export type Stage = 'precedence' | 'panelists' | 'null-arguer' | 'adjudicator' | 'swiss-cheese-null';
 
 export interface RunConfig {
   stage: Stage;
@@ -91,14 +92,18 @@ export function projectForNullArguer(objections: unknown[]): unknown[] {
 // --- planning ---------------------------------------------------------------
 
 export function planCells(cfg: RunConfig): Cell[] {
-  const seats =
-    cfg.stage === 'panelists'
-      ? cfg.seats.filter((s) => GENERATOR_SEATS.includes(s))
-      : [cfg.stage as string];
+  let seats: string[];
+  if (cfg.stage === 'panelists') {
+    seats = cfg.seats.filter((s) => GENERATOR_SEATS.includes(s));
+  } else if (cfg.stage === 'swiss-cheese-null') {
+    seats = [ADJUDICATOR_NULL];
+  } else {
+    seats = [cfg.stage as string];
+  }
 
   const cells: Cell[] = [];
   for (const seat of seats) {
-    const prompt = cfg.prompts.get(seat);
+    const prompt = cfg.prompts.get(promptSeatFor(seat));
     if (!prompt) {
       throw new Error(`Seat "${seat}" has no frozen prompt in the panel markdown`);
     }
@@ -135,7 +140,7 @@ function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: st
     return Array.isArray(objs) ? objs : [];
   };
 
-  if (cell.seat === 'null-arguer' || cell.seat === 'adjudicator') {
+  if (cell.seat === 'null-arguer' || cell.seat === 'adjudicator' || cell.seat === ADJUDICATOR_NULL) {
     const panelRows = GENERATOR_SEATS.flatMap((s) =>
       ledger.slice({ seat: s, family: cell.family, replicate: cell.replicate })
     );
@@ -146,6 +151,16 @@ function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: st
     }
     let objections = panelRows.flatMap(objectionsOf);
     objections = seededShuffle(objections, cell.cellId);
+
+    if (cell.seat === ADJUDICATOR_NULL) {
+      // Graft mechanisms across loci. Ids are untouched, so the null-arguer's
+      // dispositions still key correctly onto them -- only the alignment is destroyed.
+      objections = scrambleObjections(
+        objections as Record<string, unknown>[],
+        (idx) => seededShuffle(idx, cell.cellId + '::scramble')
+      );
+    }
+
     const order = objections.map((o) => String((o as Record<string, unknown>)['id'] ?? '?'));
 
     const precedenceRows = ledger.slice({ seat: 'precedence', family: cell.family, replicate: cell.replicate });
@@ -224,7 +239,7 @@ function lint(seat: string, parsed: unknown): string[] {
 const FATAL_CODES = new Set(['NoPermissions', 'NotFound']);
 
 export async function runCell(cell: Cell, cfg: RunConfig, ledger: Ledger, token: vscode.CancellationToken): Promise<CellRecord> {
-  const prompt = cfg.prompts.get(cell.seat)!;
+  const prompt = cfg.prompts.get(promptSeatFor(cell.seat))!;
   const envelope = envelopeFor(cell.seat);
   const started = new Date();
   const t0 = Date.now();

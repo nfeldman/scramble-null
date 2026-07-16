@@ -24,6 +24,17 @@ export const GENERATOR_SEATS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
 export const ALL_SEATS = [...GENERATOR_SEATS, 'precedence', 'null-arguer', 'adjudicator'];
 
 /**
+ * The Swiss-cheese null runs the adjudicator verbatim -- same frozen prompt, same
+ * envelope -- over scrambled objections. Using a different prompt would confound the
+ * null with a prompt change and measure nothing.
+ */
+export const ADJUDICATOR_NULL = 'adjudicator-null';
+
+export function promptSeatFor(seat: string): string {
+  return seat === ADJUDICATOR_NULL ? 'adjudicator' : seat;
+}
+
+/**
  * Parse the frozen seat prompts out of the panel markdown.
  *
  * The markdown is the single source of truth: editing a prompt changes its SHA,

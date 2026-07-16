@@ -78,6 +78,36 @@ class TestConfidenceAlpha(unittest.TestCase):
         self.assertAlmostEqual(a, 1.0, places=9)
 
 
+class TestFisher(unittest.TestCase):
+    def test_tea_tasting(self):
+        """Fisher's own example. If this drifts, the null-model p-values are fiction."""
+        self.assertAlmostEqual(stats.fisher_exact_2x2(3, 1, 1, 3), 0.4857, places=4)
+
+    def test_no_difference_is_p_one(self):
+        self.assertAlmostEqual(stats.fisher_exact_2x2(5, 5, 5, 5), 1.0, places=9)
+
+    def test_total_separation_is_tiny(self):
+        self.assertLess(stats.fisher_exact_2x2(10, 0, 0, 10), 0.001)
+
+    def test_symmetric_under_row_swap(self):
+        self.assertAlmostEqual(
+            stats.fisher_exact_2x2(7, 3, 2, 8), stats.fisher_exact_2x2(2, 8, 7, 3), places=12
+        )
+
+    def test_p_is_a_probability(self):
+        for t in ((1, 9, 9, 1), (0, 10, 10, 0), (4, 6, 5, 5), (10, 10, 10, 10)):
+            p = stats.fisher_exact_2x2(*t)
+            self.assertGreaterEqual(p, 0.0)
+            self.assertLessEqual(p, 1.0)
+
+    def test_the_case_that_matters(self):
+        """Composition pass: 4/10 real vs 4/10 scrambled is no evidence of anything."""
+        self.assertGreater(stats.fisher_exact_2x2(4, 6, 4, 6), 0.05)
+
+    def test_empty_table(self):
+        self.assertTrue(math.isnan(stats.fisher_exact_2x2(0, 0, 0, 0)))
+
+
 class TestJaccard(unittest.TestCase):
     def test_basic(self):
         self.assertEqual(stats.jaccard({1, 2}, {1, 2}), 1.0)

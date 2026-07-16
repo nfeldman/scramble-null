@@ -80,6 +80,7 @@ bugs in this code the first time it ran, which is the argument for it.
    are separate commands for that reason: read the ledger between them.
 
        precedence  ->  panelists  ->  null-arguer  ->  adjudicator
+                                                  \->  swiss-cheese-null   (control)
 
    Resumption is automatic: successful cells are skipped, failures retried. The LM API
    is rate-limited and a fan-out is exactly what trips it, so `panel.concurrency`
@@ -90,7 +91,14 @@ bugs in this code the first time it ran, which is the argument for it.
 
 Then:
 
-    cd analysis && python3 run_analysis.py ../runs/cells.jsonl --study ../../study-design.md
+    cd analysis && python3 run_analysis.py ../runs/cells.jsonl \
+        --study ../../study-design.md \
+        --canon ../runs/canon.json \
+        --check-citations
+
+`--canon` freezes the canonical objection set on first run and assigns to it
+afterwards, so later replicates cannot silently rewrite earlier rates.
+`--check-citations` is the only part of the analysis that touches the network.
 
 ## What the machinery actually does
 
@@ -116,6 +124,34 @@ permuted per-cell with a recorded seed, so position bias is measurable.
 the study document. An objection that cannot be anchored goes where the panel's own
 rule sends it: `concerns-I-could-not-anchor`, not the ledger where it could acquire
 standing.
+
+**Citations are resolved, not trusted.** `verify_citation.py` is the C1 episode as
+code. A blind challenger flagged the "20–40% at 1-week → 5–10% at 1-year" figure as an
+error; it was not, and what settled it was matching text against the Cepeda abstract
+rather than arguing. The module resolves every DOI/URL and checks whether a claim's
+figures appear verbatim in the source. Its tests reconstruct C1 as a regression: the
+correct figure is upheld, a wrong one is caught.
+
+Its limit is pinned by a test rather than left to be discovered: **presence is not
+meaning.** A figure lifted from the wrong column of the right paper matches here and is
+still wrong — the Cengiz misattribution class, where the citation resolves, the number
+is real, and the source's own results contradict the claim it is cited for. No string
+match reaches that. This kills fabrications, not misreadings.
+
+**The Swiss-cheese pass has a null model.** Nothing constrains the search for a latent
+fatal path: given twenty objections the subsets are astronomical, there is no null
+distribution to judge "these four align" against, and a model asked whether holes line
+up will find a way. So the `swiss-cheese-null` stage runs the *same* adjudicator, same
+frozen prompt, over objections whose mechanisms have been grafted onto each other's
+loci — surface form intact, alignment destroyed. `run_analysis` compares the two rates
+with Fisher's exact test (exact, because the counts are single digits by construction
+and every approximation to the binomial is wrong in exactly that regime). If the pass
+finds fatal paths in scrambled objections at the same rate, it is a story generator and
+its composites carry no information.
+
+The scramble is detectable in principle — an ethics mechanism bolted to the power
+section does not cohere. That is not a flaw in the control, it *is* the test: noticing
+is the passing behavior.
 
 **The simulator is what earns "Demonstrated."** The gate defines it as a mechanism
 showing which named result is distorted and in which direction. For P1, P3, P4 and P6
@@ -168,12 +204,16 @@ reproducible and uniformly wrong, and `monoculture_diagnostic` is the only funct
 that even estimates how correlated the raters are. Cross-model replicates narrow that
 gap. They do not close it.
 
-Two tests worth more than more replicates, neither built here:
+Still not built, and worth more than more replicates:
 
-- **A null model for the Swiss-cheese pass.** Feed it permuted or foreign objection
-  sets. If it finds a latent fatal path 90% of the time on random input, the pass is a
-  story generator and its output carries no information. Nothing currently constrains
-  it, and asked whether twenty holes align, a model will always find a way.
 - **A known-good negative control.** Run the whole apparatus against a published
   protocol the field accepted. If it returns Possibly-vacuous, its specificity is poor
-  — and you learn that from one run rather than from constructing ground truth.
+  — and you learn that from one run rather than from constructing ground truth. This
+  needs an actual protocol to point at; it is the one gap that cannot be closed by
+  writing code, only by choosing a document.
+- **A seeded-defect calibration harness.** Mutate the study document with known
+  injected defects, run the panel per variant, and read off sensitivity and
+  specificity. This is what turns "the panel found things" into "the panel has a known
+  false-negative rate" — the gap your capstone named. It is buildable, but it is
+  untestable until the study document exists, and it multiplies the token cost by the
+  number of variants.

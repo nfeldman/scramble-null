@@ -178,6 +178,36 @@ def main() -> int:
                 )
             )
 
+            # The Swiss-cheese control: the same adjudicator over scrambled objections.
+            # Planted to find composites at roughly the rate it finds them in real ones
+            # -- i.e. a story generator -- so the read is exercised end to end.
+            null_composite = rng.random() < 0.40
+            rows.append(
+                cell(
+                    "adjudicator-null",
+                    family,
+                    rep,
+                    {
+                        "verdict": "Underspecified-blocking" if null_composite else "Showable-with-named-repairs",
+                        "live": [
+                            {"objection_id": f"{s}-1", "disposition": "OPEN-QUESTION", "rationale": "scrambled"}
+                            for s in SEATS
+                        ],
+                        "false_positive_ledger": [],
+                        "swiss_cheese": {
+                            "composite_found": null_composite,
+                            "path": ["P1-1", "P4-1"] if null_composite else [],
+                            "argument": "the holes align" if null_composite else "no composite",
+                        },
+                        "diagnosticity": [],
+                        "stratigraphy": [],
+                        "prereg_fixes": [],
+                        "expert_paragraph": "control arm",
+                    },
+                    kind="adjudicator",
+                )
+            )
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as f:
         for r in rows:

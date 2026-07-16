@@ -122,6 +122,41 @@ def confidence_alpha(ratings_by_objection: Mapping[Hashable, Sequence[str]]) -> 
     return krippendorff_alpha_ordinal(units)
 
 
+def fisher_exact_2x2(a: int, b: int, c: int, d: int) -> float:
+    """Two-sided Fisher exact test p-value for
+
+            |  yes  |  no
+        ----+-------+------
+        r1  |   a   |   b
+        r2  |   c   |   d
+
+    Exact rather than a chi-square or a normal approximation because the counts here
+    are single digits by construction -- k=10 replicates per arm -- and every
+    approximation to the binomial is wrong in exactly that regime.
+
+    Sums the probability of every table at least as extreme as the observed one, in
+    the standard "probability no greater than the observed table" sense.
+    """
+    n = a + b + c + d
+    if n == 0:
+        return float("nan")
+    row1, col1, row2 = a + b, a + c, c + d
+
+    def pmf(x: int) -> float:
+        if x < 0 or x > row1 or col1 - x < 0 or col1 - x > row2:
+            return 0.0
+        return (
+            math.comb(row1, x) * math.comb(row2, col1 - x) / math.comb(n, col1)
+        )
+
+    observed = pmf(a)
+    # Floating-point slack, or the observed table can fail to count itself.
+    tol = observed * 1e-7
+    lo = max(0, col1 - row2)
+    hi = min(row1, col1)
+    return min(1.0, sum(p for x in range(lo, hi + 1) if (p := pmf(x)) <= observed + tol))
+
+
 def jaccard(a: set, b: set) -> float:
     """Jaccard similarity. Two empty sets are identical, not undefined."""
     if not a and not b:

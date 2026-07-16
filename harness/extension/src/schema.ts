@@ -38,6 +38,10 @@ export function seatKind(seat: string): SeatKind {
   if (/^P[1-6]$/.test(seat)) {
     return 'panelist';
   }
+  if (seat === 'adjudicator-null') {
+    // The null runs the real adjudicator, so it is held to the real schema.
+    return 'adjudicator';
+  }
   if (seat === 'precedence' || seat === 'null-arguer' || seat === 'adjudicator') {
     return seat;
   }

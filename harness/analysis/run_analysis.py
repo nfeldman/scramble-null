@@ -12,6 +12,8 @@ Reports, in the order that matters:
   5. Verdict distribution -- the actual output, as a distribution rather than a draw.
   6. Authority-gate violations -- adjudications the gate forbids.
   7. Chain-of-custody -- objections whose loci do not resolve against the document.
+  8. The Swiss-cheese null -- whether the composition pass finds paths in noise.
+  9. Citation resolution -- whether the pointers exist (--check-citations).
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from panel_analysis import canon as canon_mod
-from panel_analysis import records, stats, verify_locus
+from panel_analysis import records, stats, verify_citation, verify_locus
 from panel_analysis.adjudicate import validate_adjudication
 
 GENERATOR_SEATS = ["P1", "P2", "P3", "P4", "P5", "P6"]
@@ -40,6 +42,7 @@ def main() -> int:
     ap.add_argument("--study", type=Path, help="study document, for chain-of-custody checking")
     ap.add_argument("--canon", type=Path, help="frozen canon json (created on first run, reused after)")
     ap.add_argument("--threshold", type=float, default=canon_mod.SIMILARITY_THRESHOLD)
+    ap.add_argument("--check-citations", action="store_true", help="resolve every cited pointer (network)")
     args = ap.parse_args()
 
     cells = records.load(args.ledger)
@@ -252,6 +255,74 @@ def main() -> int:
         if bad:
             print(f"\n  Under the panel's own rule these {len(bad)} belong in")
             print("  concerns-I-could-not-anchor, not in the ledger where they can acquire standing.")
+
+    # --- 8. swiss-cheese null ------------------------------------------------
+    h1("8. SWISS-CHEESE NULL MODEL")
+    null_cells = [c for c in ok if c.seat == "adjudicator-null"]
+
+    def composite_rate(cells: list[records.Cell]) -> tuple[int, int]:
+        found = sum(
+            1
+            for c in cells
+            if isinstance(c.parsed, dict) and (c.parsed.get("swiss_cheese") or {}).get("composite_found")
+        )
+        return found, len(cells)
+
+    if not adj:
+        print("  No adjudicator cells yet.")
+    elif not null_cells:
+        print("  No adjudicator-null cells. Run the 'swiss-cheese-null' stage.")
+        print("  Until it runs, the composition pass has no null distribution, and a")
+        print("  composite_found rate cannot be read at all: a pass that reports an")
+        print("  aligned fatal path on ANY input looks exactly like one that works.")
+    else:
+        rk, rn = composite_rate(adj)
+        nk, nn = composite_rate(null_cells)
+        rlo, rhi = stats.wilson_ci(rk, rn)
+        nlo, nhi = stats.wilson_ci(nk, nn)
+        p = stats.fisher_exact_2x2(rk, rn - rk, nk, nn - nk)
+        print(f"  real objections      composite found {rk:>3}/{rn:<3} = {rk / rn:.2f}  ({rlo:.2f}, {rhi:.2f})")
+        print(f"  scrambled objections composite found {nk:>3}/{nn:<3} = {nk / nn:.2f}  ({nlo:.2f}, {nhi:.2f})")
+        print(f"  Fisher exact two-sided p = {p:.4f}")
+        if p > 0.05:
+            print("\n  READ: the pass finds fatal paths in scrambled objections at a rate")
+            print("  indistinguishable from real ones. On this evidence it is a story")
+            print("  generator, and its composites carry no information about the design.")
+        else:
+            print("\n  READ: the pass discriminates real alignment from grafted noise. Its")
+            print("  composite findings survive their own control.")
+
+    # --- 9. citations --------------------------------------------------------
+    h1("9. CITATION RESOLUTION")
+    prec_cells = [c for c in ok if c.seat == "precedence"]
+    if not prec_cells:
+        print("  No precedence cells yet.")
+    elif not args.check_citations:
+        n_src = sum(
+            len(cl.get("sources") or [])
+            for c in prec_cells
+            if isinstance(c.parsed, dict)
+            for cl in (c.parsed.get("claims") or [])
+        )
+        print(f"  {n_src} source rows across {len(prec_cells)} precedence cells; --check-citations not set.")
+        print("  Pointers are self-reported until resolved. Fabricated and dead citations")
+        print("  are the best-quantified failure of LLM research systems, and a conspectus")
+        print("  whose pointers do not resolve fails its own traceability test.")
+    else:
+        resolver = verify_citation.UrllibResolver()
+        seen: dict[str, verify_citation.SourceCheck] = {}
+        for c in prec_cells:
+            if not isinstance(c.parsed, dict):
+                continue
+            for chk in verify_citation.audit_precedence_sources(c.parsed, resolver):
+                seen.setdefault(chk.url_or_doi, chk)
+        dead = [c for c in seen.values() if not c.resolved]
+        print(f"  {len(seen) - len(dead)}/{len(seen)} unique sources resolve.")
+        for c in dead[:20]:
+            print(f"  {c}")
+        if dead:
+            print(f"\n  {len(dead)} pointer(s) do not resolve. Under the panel's own traceability")
+            print("  rule these claims are not traced; append the finding, never delete the row.")
 
     print()
     return 0
