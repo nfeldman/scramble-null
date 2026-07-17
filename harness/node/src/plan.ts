@@ -157,6 +157,19 @@ export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; or
         `No panelist rows for ${cell.family} replicate ${cell.replicate}. Run the panelists stage first.`
       );
     }
+    // The ledger is append-only at a fixed path and reused across runs, and slice() keys
+    // only on (seat, family, replicate) — not content_key. So if a study-doc or prompt
+    // edit landed panelist rows under a new content_key into the same ledger, this slice
+    // would silently pool objections across two document/prompt versions, which the
+    // store's own invariant forbids. Fail loud rather than pool a mixed lineage.
+    const keys = new Set(panelRows.map((r) => r.content_key));
+    if (keys.size > 1) {
+      throw new Error(
+        `Panelist rows for ${cell.family} replicate ${cell.replicate} span ${keys.size} content keys ` +
+          `(${[...keys].join(', ')}). These came from different study-document or prompt versions and ` +
+          `must not be pooled. Analyse one content key at a time, or use a fresh outputDir per version.`
+      );
+    }
     let objections = panelRows.flatMap(objectionsOf);
     objections = seededShuffle(objections, cell.cellId);
 

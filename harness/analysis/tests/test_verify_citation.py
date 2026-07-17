@@ -212,3 +212,20 @@ class TestAuditPrecedence(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFigureBoundaryRegression(unittest.TestCase):
+    """verify_citation-1 (P0, adversarial review): a substring match certified a wrong
+    number as present because it is a digit-substring of the real one."""
+
+    def test_substring_number_is_not_a_match(self):
+        for claim, source in [("prevalence 2%", "prevalence of 12%"),
+                              ("d = 0.3", "effect d=0.32 reported"),
+                              ("n=12 patients", "cohort n=1240 patients")]:
+            c = vc.check_claim_figures(claim, source)
+            self.assertEqual(c.verdict, "figures-absent", f"{claim!r} vs {source!r}")
+
+    def test_the_C1_regression_still_passes(self):
+        abstract = "Recall was 20–40% at a 1-week interval, 5–10% at 1-year, across N = 4 studies."
+        c = vc.check_claim_figures("20-40% at 1-week to 5-10% at 1-year", abstract)
+        self.assertEqual(c.verdict, "figures-match")

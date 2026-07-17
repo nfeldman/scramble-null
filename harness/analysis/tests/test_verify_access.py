@@ -146,3 +146,31 @@ class TestSummary(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNormalizeIdRobustness(unittest.TestCase):
+    """tools/verify-1 and -2 (adversarial review): DOI resolver URLs with query strings /
+    fragments must fold to the bare DOI, and a DOI suffix 'pmc<n>' must not collide with a
+    real PMCID."""
+
+    def test_doi_query_and_fragment_fold_to_bare(self):
+        base = va.normalize_id("10.1177/10870547261416173")
+        for variant in [
+            "https://doi.org/10.1177/10870547261416173?utm_source=x",
+            "https://doi.org/10.1177/10870547261416173#sec2",
+            "doi:10.1177/10870547261416173.",
+        ]:
+            self.assertEqual(va.normalize_id(variant), base, variant)
+
+    def test_doi_ending_in_pmc_digits_does_not_become_a_pmcid(self):
+        self.assertNotEqual(va.normalize_id("10.1000/pmc12345"), "pmc12345")
+        self.assertEqual(va.normalize_id("PMC12345"), "pmc12345")
+
+    def test_honest_directly_read_with_query_string_is_not_overclaimed(self):
+        cell = {"cell_id": "precedence::m::r1", "tools_offered": ["fetch_article"],
+                "tool_log": [{"name": "fetch_article", "ok": True, "args": {},
+                              "directly_read_ids": ["10.1177/10870547261416173"]}]}
+        parsed = {"claims": [{"claim": "c", "sources": [
+            {"url_or_doi": "https://doi.org/10.1177/10870547261416173?utm_source=x", "access": "directly-read"}]}]}
+        checks = va.check_access_claims(cell, parsed)
+        self.assertEqual(checks[0].verdict, "ok")

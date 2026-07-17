@@ -146,3 +146,33 @@ class TestValidateAdjudication(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMalformedUpstreamDoesNotCrash(unittest.TestCase):
+    """adjudicate-1 (P1, adversarial review): Confidence()/NullVerdict() were unwrapped
+    where Disposition/Precedence/Verdict were guarded, so a malformed upstream confidence
+    string aborted the whole analysis run instead of being flagged on one line."""
+
+    def test_unratable_confidence_is_flagged_not_raised(self):
+        errs = validate_adjudication(
+            live=[{"objection_id": "P1-1", "disposition": "MONITORABLE"}],
+            confidences={"P1-1": "None"},          # missing key stringifies to "None"
+            null_verdicts={"P1-1": "SURVIVES"},
+            verdict="Showable", precedence="OPEN-AND-IDENTIFIABLE")
+        self.assertTrue(any("unratable" in e for e in errs))
+
+    def test_unratable_null_verdict_is_flagged_not_raised(self):
+        errs = validate_adjudication(
+            live=[{"objection_id": "P1-1", "disposition": "MONITORABLE"}],
+            confidences={"P1-1": "Grounded"},
+            null_verdicts={"P1-1": "bogus"},
+            verdict="Showable", precedence="OPEN-AND-IDENTIFIABLE")
+        self.assertTrue(any("unratable" in e for e in errs))
+
+    def test_prereg_fix_with_unratable_confidence_is_flagged_not_raised(self):
+        errs = validate_adjudication(
+            live=[{"objection_id": "P1-1", "disposition": "OPEN-QUESTION"}],
+            confidences={"P1-1": "None"}, null_verdicts={"P1-1": "SURVIVES"},
+            verdict="Showable", precedence="OPEN-AND-IDENTIFIABLE",
+            prereg_fixes=[{"objection_id": "P1-1", "fix": "x"}])
+        self.assertTrue(any("unratable" in e for e in errs))

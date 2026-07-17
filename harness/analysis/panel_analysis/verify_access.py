@@ -40,9 +40,16 @@ def normalize_id(raw: str) -> str:
     `https://doi.org/10.4088/jcp.17m11553` would read as an unverified claim.
     """
     s = DOI_PREFIX.sub("", str(raw)).strip().lower()
-    if m := PMC_RE.search(s):
+    # PMC token extraction, but not for a DOI: a DOI whose suffix is literally "pmc<digits>"
+    # (10.1000/pmc12345) must not collide with a real PMCID the cell fetched.
+    if not s.startswith("10.") and (m := PMC_RE.search(s)):
         return m.group(0).lower()
-    return s.rstrip("/")
+    # A DOI cited as a resolver URL can carry a query string or fragment
+    # (…/10.x?utm_source=y, …#sec2); without trimming them, an honestly-fetched paper
+    # reads as OVERCLAIMED because the cited spelling folds differently from the recorded
+    # bare DOI. The PMC path already survives this by extracting a token; give the DOI the
+    # same robustness.
+    return s.split("#", 1)[0].split("?", 1)[0].rstrip("/.,;)")
 
 
 def directly_read(cell_raw: dict) -> set[str]:

@@ -271,9 +271,14 @@ def check_claim_figures(claim: str, source_text: str | None, source_label: str =
     if source_text is None:
         return FigureCheck(claim=claim, source=source_label, figures=figures, source_available=False)
 
-    norm_source = normalize_text(source_text)
-    found = [f for f in figures if f in norm_source]
-    missing = [f for f in figures if f not in norm_source]
+    # Match figure-to-figure, not figure-in-text. A raw substring test certifies "2%"
+    # as present in a source that only says "12%", because "2%" is a substring of "12%"
+    # — so a fabrication whose wrong number is a digit-substring of the real one reads as
+    # figures-match, and a valid fabrication challenge is silently filed as a false
+    # positive. Extracting the source's figures first gives each number a boundary.
+    source_figs = set(extract_figures(source_text))
+    found = [f for f in figures if f in source_figs]
+    missing = [f for f in figures if f not in source_figs]
     return FigureCheck(
         claim=claim, source=source_label, figures=figures, found=found, missing=missing
     )

@@ -167,7 +167,15 @@ def validate_adjudication(
             continue
 
         dispositions.append(disp)
-        allowed = admissible_dispositions(Confidence(confidences[oid]), NullVerdict(null_verdicts[oid]))
+        # A malformed upstream confidence/verdict string must be flagged on one line, not
+        # crash the whole run — the same guard the Disposition/Precedence/Verdict
+        # constructions already have. A missing 'confidence' key stringifies to "None".
+        try:
+            conf, nv = Confidence(confidences[oid]), NullVerdict(null_verdicts[oid])
+        except ValueError as e:
+            errors.append(f"{oid}: unratable — {e}")
+            continue
+        allowed = admissible_dispositions(conf, nv)
         if disp not in allowed:
             errors.append(
                 f"{oid}: disposition {disp.value} is not admissible for a "
@@ -183,7 +191,13 @@ def validate_adjudication(
         oid = fix.get("objection_id")
         if oid not in confidences:
             errors.append(f"prereg fix cites unknown objection {oid!r}")
-        elif Confidence(confidences[oid]) in (Confidence.ASSERTED, Confidence.SPECULATIVE):
+            continue
+        try:
+            fix_conf = Confidence(confidences[oid])
+        except ValueError as e:
+            errors.append(f"prereg fix cites {oid} with an unratable confidence — {e}")
+            continue
+        if fix_conf in (Confidence.ASSERTED, Confidence.SPECULATIVE):
             errors.append(
                 f"prereg fix is tied to {oid}, rated {confidences[oid]} — "
                 f"fixes must tie to a Demonstrated or Grounded objection"

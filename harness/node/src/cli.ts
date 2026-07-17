@@ -205,20 +205,35 @@ async function runCell(
       }
 
       if (r.toolCalls?.length) {
-        // Out of rounds. Tell the seat plainly rather than truncating mid-investigation:
-        // an ungrounded claim it knows is ungrounded becomes needs-verify, which the
-        // gate handles. A silent cut-off becomes an ungrounded claim it thinks is grounded.
+        // Out of rounds. Tell the seat plainly, then force ONE final tools-free turn and
+        // break unconditionally. The previous version set maxToolRounds:-1 and `continue`d
+        // with `tools` still offered — if the model called a tool again on its wrap-up
+        // turn (common; "finish now" is a soft instruction), neither branch's guard could
+        // fire and the cell looped forever, one paid completion per iteration. Termination
+        // must not depend on the model choosing not to call a tool.
         messages.push({ role: 'assistant', content: r.text || null, tool_calls: r.toolCalls });
         for (const tc of r.toolCalls) {
           messages.push({
             role: 'tool',
             tool_call_id: tc.id,
             name: tc.function.name,
-            content: `TOOL BUDGET EXHAUSTED (${opts.maxToolRounds} rounds). No further searches are possible. Finish now: mark anything you could not ground as needs-verify with the query that would settle it.`,
+            content: `TOOL BUDGET EXHAUSTED (${opts.maxToolRounds} rounds). No further searches are possible. Answer now from what you have; mark anything you could not ground as needs-verify with the query that would settle it.`,
           });
         }
-        opts = { ...opts, maxToolRounds: -1 };
-        continue;
+        let finalRes;
+        try {
+          finalRes = await or.chat(spec, messages, { temperature: cfg.temperature });
+        } catch (e) {
+          return fail(e, e instanceof OpenRouterError ? `HTTP${e.status}` : 'RequestFailed');
+        }
+        if (typeof finalRes.usage?.cost === 'number') {
+          cost += finalRes.usage.cost;
+        }
+        base.model_id = finalRes.model || cell.family;
+        raw = finalRes.text;
+        generationId = finalRes.generationId;
+        usage = finalRes.usage as unknown as Record<string, unknown>;
+        break;
       }
 
       raw = r.text;
@@ -490,12 +505,19 @@ async function main(): Promise<number> {
 
   console.log(`\n${done - failed}/${todo.length} cells ok${failed ? `, ${failed} failed` : ''}. Spend: ${usd(spend)}`);
 
+  // Only rows with real provenance. A cell whose /generation lookup degraded has
+  // provider_name null, which would stringify to "null" and raise a FALSE drift alarm
+  // (M served by {Anthropic, null}) — or, with two degraded rows, mask a real split.
+  const degradedProvenance = ledger.all().filter((r) => r.ok && !(r as unknown as Record<string, unknown>)['provider_name']).length;
   const providers = new Set(
     ledger
       .all()
-      .filter((r) => r.ok)
+      .filter((r) => r.ok && (r as unknown as Record<string, unknown>)['provider_name'])
       .map((r) => `${r.model_family}@${(r as unknown as Record<string, unknown>)['provider_name']}`)
   );
+  if (degradedProvenance) {
+    console.log(`\n  note: ${degradedProvenance} ok cell(s) have no provider provenance (lookup degraded); excluded from the drift check.`);
+  }
   const byModel = new Map<string, Set<string>>();
   for (const p of providers) {
     const [m, prov] = p.split('@');
