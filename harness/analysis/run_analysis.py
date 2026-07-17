@@ -45,6 +45,14 @@ def main() -> int:
     ap.add_argument("--study", type=Path, help="study document, for chain-of-custody checking")
     ap.add_argument("--canon", type=Path, help="frozen canon json (created on first run, reused after)")
     ap.add_argument("--threshold", type=float, default=canon_mod.SIMILARITY_THRESHOLD)
+    ap.add_argument(
+        "--matcher",
+        choices=["difflib", "medcpt-ce"],
+        default="difflib",
+        help="canonicalizer similarity. difflib is lexical (splits paraphrases); medcpt-ce "
+        "is the MedCPT cross-encoder (semantic, needs torch). When medcpt-ce is chosen the "
+        "report compares the two and shows how much the recurrence picture moves.",
+    )
     ap.add_argument("--check-citations", action="store_true", help="resolve every cited pointer (network)")
     args = ap.parse_args()
 
@@ -93,10 +101,35 @@ def main() -> int:
         obj_cell[uid] = c
         obj_body[uid] = body
 
+    sim_fn = None
+    if args.matcher == "medcpt-ce":
+        from panel_analysis.canon_medcpt import available, medcpt_ce_similarity
+
+        if not available(cross_encoder=True):
+            print("\n  --matcher medcpt-ce requested but torch/transformers/weights are unavailable.")
+            print("  Falling back to difflib. Install the ML extras to use the semantic matcher.")
+            args.matcher = "difflib"
+        else:
+            sim_fn = medcpt_ce_similarity
+
     frozen = canon_mod.Canon.load(args.canon) if args.canon and args.canon.exists() else None
-    mapping, canon = canon_mod.assign(qualified, canon=frozen, threshold=args.threshold)
+    mapping, canon = canon_mod.assign(qualified, canon=frozen, threshold=args.threshold, sim_fn=sim_fn)
     if args.canon:
         canon.save(args.canon)
+
+    # When the semantic matcher is in use, show how far it moved the picture from the
+    # lexical baseline. This is the methodology's promise made good on real data: the
+    # recurrence rates below are only trustworthy to the extent the two matchers agree,
+    # and where they diverge is exactly where the choice of matcher is doing the work.
+    if sim_fn is not None:
+        base_map, base_canon = canon_mod.assign(qualified, threshold=args.threshold)
+        h1("0. MATCHER (semantic vs lexical)")
+        print(f"  difflib:    {len(base_canon.entries)} canonical objections")
+        print(f"  medcpt-ce:  {len(canon.entries)} canonical objections")
+        print(f"  agreement (pairwise): {canon_mod.agreement(base_map, mapping):.3f}")
+        print("  difflib splits paraphrases the cross-encoder merges; a lower canonical count")
+        print("  under medcpt-ce means real objections that difflib scattered are now counted")
+        print("  once. Recurrence rates below use medcpt-ce.")
 
     # --- 2. monoculture ------------------------------------------------------
     h1("2. MONOCULTURE DIAGNOSTIC")

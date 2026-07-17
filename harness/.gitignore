@@ -6,3 +6,6 @@ runs/models-discovered.json
 runs/canon.json
 __pycache__/
 *.pyc
+
+# ML extras for the semantic canonicalizer (opt-in; see harness/analysis/README-medcpt.md)
+analysis/.venv-ml/

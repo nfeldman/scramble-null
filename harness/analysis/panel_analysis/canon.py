@@ -83,6 +83,13 @@ def block_key(objection: dict) -> tuple[str, int]:
     return (normalize_locus(str(objection.get("locus", ""))), int(min(territory)))
 
 
+#: A similarity function maps two signature strings to [0, 1]. difflib is the default
+#: and the always-available baseline; MedCPT (canon_medcpt.py) is a drop-in alternative
+#: behind this same type, never a silent replacement — you measure it against this one
+#: with `agreement`.
+SimFn = "Callable[[str, str], float]"
+
+
 def similarity(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, a, b).ratio()
 
@@ -120,6 +127,7 @@ def assign(
     canon: Canon | None = None,
     threshold: float = SIMILARITY_THRESHOLD,
     grow: bool = True,
+    sim_fn=None,
 ) -> tuple[dict[str, str], Canon]:
     """Assign each objection to a canonical id.
 
@@ -128,11 +136,16 @@ def assign(
     id — use that when scoring a held-out replicate against a frozen canon, so a
     matcher failure shows up as unmatched rather than as a brand-new finding.
 
+    `sim_fn(a, b) -> [0,1]` overrides the string matcher; pass MedCPT's cosine here. The
+    threshold's meaning is relative to whichever function is in use, so a threshold tuned
+    for difflib does not transfer to MedCPT and vice versa — sweep each on its own.
+
     Deterministic: objections are sorted by id first, because greedy assignment is
     order-dependent and an order-dependent canon is not reproducible.
     """
     canon = canon or Canon()
     mapping: dict[str, str] = {}
+    sim = sim_fn or similarity
 
     for obj in sorted(objections, key=lambda o: str(o.get("id", ""))):
         oid = str(obj.get("id", ""))
@@ -143,7 +156,7 @@ def assign(
         for cid, entry in canon.entries.items():
             if tuple(entry["block"]) != key:
                 continue
-            score = similarity(sig, entry["exemplar"])
+            score = sim(sig, entry["exemplar"])
             if score > best_score:
                 best_id, best_score = cid, score
 
