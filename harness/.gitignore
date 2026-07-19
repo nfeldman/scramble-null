@@ -9,3 +9,6 @@ __pycache__/
 
 # ML extras for the semantic canonicalizer (opt-in; see harness/analysis/README-medcpt.md)
 analysis/.venv-ml/
+
+# Confidential study drafts — not committed without explicit say-so
+study/
