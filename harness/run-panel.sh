@@ -150,7 +150,12 @@ fi
 echo ""
 echo "==> analysis"
 cd "$ANALYSIS_DIR"
-ANALYZE=(python3 run_analysis.py "$LEDGER" --study "$NODE_DIR/$STUDY" --canon "$NODE_DIR/$OUTDIR/canon.json")
+# Prefer the ML venv so the default (auto) matcher is the MedCPT cross-encoder, not the
+# difflib fallback. difflib was proven useless on this task; running the analysis under
+# system python (no torch) would silently degrade the recurrence/monoculture sections.
+PY=python3
+[ -x "$ANALYSIS_DIR/.venv-ml/bin/python" ] && PY="$ANALYSIS_DIR/.venv-ml/bin/python"
+ANALYZE=("$PY" run_analysis.py "$LEDGER" --study "$NODE_DIR/$STUDY" --canon "$NODE_DIR/$OUTDIR/canon.json")
 if ! "${ANALYZE[@]}"; then
   echo ""
   echo "!! analysis failed (likely a local python/env issue — no spend involved)."

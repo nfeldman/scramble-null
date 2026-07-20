@@ -3,13 +3,6 @@
 What to ground a claim in, organised by the question being asked rather than by the
 tool doing the asking.
 
-This file replaces the panel's references to Consensus. Naming a tool in a frozen
-prompt was a category error: it hardcodes one vendor's coverage into a document meant
-to outlive it, and it tells a seat *where to click* instead of *what would settle the
-question*. A seat that cannot reach any of these still has a job — mark `needs-verify`
-with the exact query, and the confidence gate does the rest. An ungrounded claim caps
-at Asserted, and Asserted can never block.
-
 The column that matters most is the last one. A source that cannot answer your question
 is worse than no source, because it returns something.
 

@@ -1,9 +1,9 @@
 node/node_modules/
 node/out/
 node/*.vsix
-runs/*.jsonl
-runs/models-discovered.json
-runs/canon.json
+# Run ledgers are experimental OUTPUT, not source: large, regenerable, and
+# resumable. The old runs/*.jsonl missed nested per-run dirs (runs/<name>/cells.jsonl).
+runs/
 __pycache__/
 *.pyc
 

@@ -1,27 +1,17 @@
 {
   "_comment": [
-    "Copy to panel.config.json and edit. Paths are relative to this file.",
+    "The CALIBRATION run: the de-leaded panel against the negative control (an accepted,",
+    "published trial). Run this before the real study — its verdict tells you whether the",
+    "apparatus's bar resembles a real trialist's, or whether it shreds accepted work and is",
+    "therefore miscalibrated.",
     "",
-    "Run `npm run cli -- --models` FIRST. Then pin `providers` for every model: OpenRouter",
-    "load-balances the same slug across providers at different quantizations, and two cells",
-    "served by different stacks are not replicates of each other. Nothing in the output will",
-    "tell you it happened — the CLI warns after the fact by comparing provider_name across",
-    "the ledger, which is a detector, not a fix.",
+    "The de-leaded prompts are used because the control has no §-sections for the leaded",
+    "prompts' pointers to land on.",
     "",
-    "Choose model families from different LINEAGES, not just different vendors. Distilled",
-    "models correlate with what they distilled from, so the vendor label is a guess and",
-    "monoculture_diagnostic is the measurement.",
-    "",
-    "This example points at the NEGATIVE CONTROL with the DE-LEADED prompts, because that",
-    "is the pair that has to be run first: the control has no §7 to attack, so the leaded",
-    "arm would measure what a seat does when its leads point at nothing.",
-    "",
-    "tools: search for the investigating seats (P1-P6 + precedence). Europe PMC,",
-    "ClinicalTrials.gov and FDA labels; all free, all keyless. With tools off, every",
-    "empirical claim caps at Asserted and the precedence probe cannot do its job. Every",
-    "model in the run must support tools or the run is refused: a seat that can search and",
-    "one that cannot are running different protocols, and mixing them measures tool access",
-    "while reporting it as model lineage."
+    "tools: search for the investigating seats (P1-P6 + precedence), Europe PMC /",
+    "ClinicalTrials.gov / FDA labels, all free and keyless. Every model must support tools",
+    "or the run is refused — a seat that can search and one that cannot run different",
+    "protocols, and mixing them measures tool access while reporting it as model lineage."
   ],
 
   "studyDocument": "../controls/NCT01727414-design.md",
@@ -39,18 +29,27 @@
   "maxToolRounds": 12,
 
   "_models_comment": [
-    "Verified against the live catalogue and tool-capable at time of writing. Slugs churn:",
-    "run `npm run cli -- --models` and re-check before a real run. The provider pins here",
-    "are the obvious first-party ones; confirm them in that listing too.",
+    "Four lineages chosen for INDEPENDENCE, not just different vendors — the monoculture",
+    "diagnostic is only meaningful if the raters really differ. Anthropic + OpenAI + Google",
+    "are three distinct Western pretraining regimes; DeepSeek is a genuinely separate",
+    "(Chinese) lineage and is near-free. If DeepSeek's objections cluster with the Western",
+    "three, that clustering is itself the finding (distillation homogenised them); if they",
+    "diverge, you have bought real independence.",
     "",
-    "These are three distinct lineages. If you want a fourth that is genuinely far from",
-    "the others, meta-llama/llama-4-scout is ~30x cheaper and tool-capable -- but pin its",
-    "quantization, because open-weight models are exactly where multi-provider routing",
-    "silently changes what you are sampling."
+    "PINS. allow_fallbacks is always false, so each request goes to the named provider or",
+    "fails — no silent quantization drift. The first-party pins (anthropic/openai/",
+    "google-ai-studio) are unambiguous. DEEPSEEK IS THE ONE TO VERIFY: confirm the provider",
+    "slug on the model's OpenRouter page; if the run refuses DeepSeek, that pin is why. Open-",
+    "weight-ish models are exactly where multi-provider routing changes what you sample.",
+    "",
+    "Slugs and prices churn — re-run `node out/cli.js --models` before a real run. NEVER use",
+    "a '~'/'-latest' alias or openrouter/auto here: they float, which breaks replicate",
+    "comparability and the content_key reproducibility the whole harness depends on."
   ],
   "models": [
     { "family": "anthropic/claude-sonnet-5", "providers": ["anthropic"] },
     { "family": "openai/gpt-5.6-luna-pro", "providers": ["openai"] },
-    { "family": "x-ai/grok-4.20", "providers": ["xai"] }
+    { "family": "google/gemini-3.1-pro-preview", "providers": ["google-ai-studio"] },
+    { "family": "deepseek/deepseek-v4-pro", "quantizations": ["fp8"] }
   ]
 }

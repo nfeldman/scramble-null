@@ -157,20 +157,32 @@ export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; or
         `No panelist rows for ${cell.family} replicate ${cell.replicate}. Run the panelists stage first.`
       );
     }
-    // The ledger is append-only at a fixed path and reused across runs, and slice() keys
-    // only on (seat, family, replicate) — not content_key. So if a study-doc or prompt
-    // edit landed panelist rows under a new content_key into the same ledger, this slice
-    // would silently pool objections across two document/prompt versions, which the
-    // store's own invariant forbids. Fail loud rather than pool a mixed lineage.
-    const keys = new Set(panelRows.map((r) => r.content_key));
-    if (keys.size > 1) {
+    // Guard against pooling panelists that reviewed DIFFERENT study documents — the real
+    // hazard when a fixed-path ledger is reused across a doc edit. Key on doc_sha, NOT
+    // content_key: content_key bundles each seat's own prompt, so the six panelist seats
+    // legitimately have six different content_keys, and pooling them is exactly the
+    // intended behaviour. (An earlier version keyed this on content_key and wrongly
+    // rejected every multi-seat assembly.)
+    const docs = new Set(panelRows.map((r) => r.doc_sha));
+    if (docs.size > 1) {
       throw new Error(
-        `Panelist rows for ${cell.family} replicate ${cell.replicate} span ${keys.size} content keys ` +
-          `(${[...keys].join(', ')}). These came from different study-document or prompt versions and ` +
-          `must not be pooled. Analyse one content key at a time, or use a fresh outputDir per version.`
+        `Panelist rows for ${cell.family} replicate ${cell.replicate} span ${docs.size} study-document ` +
+          `versions (doc_sha ${[...docs].join(', ')}). These reviewed different documents and must not be ` +
+          `pooled. Use a fresh outputDir per document version.`
       );
     }
-    let objections = panelRows.flatMap(objectionsOf);
+    // Qualify every objection id with its source seat. Models routinely copy the
+    // envelope's literal example ("P1-1") instead of substituting their own seat, so a
+    // pooled set can contain 40 objections wearing 9 names — and then the Null-Arguer
+    // cannot address them one-to-one, and the adjudicator's live[].objection_id (and the
+    // authority gate that maps id -> confidence) silently resolve to the WRONG objection.
+    // Enforce uniqueness structurally here rather than asking the model to be careful.
+    let objections = panelRows.flatMap((r) =>
+      objectionsOf(r).map((o) => {
+        const rec = o as Record<string, unknown>;
+        return { ...rec, id: `${r.seat}::${rec['id'] ?? '?'}` };
+      })
+    );
     objections = seededShuffle(objections, cell.cellId);
 
     if (cell.seat === ADJUDICATOR_NULL) {

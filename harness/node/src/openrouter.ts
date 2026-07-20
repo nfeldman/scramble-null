@@ -176,10 +176,13 @@ export class OpenRouter {
     if (spec.quantizations?.length) {
       provider.quantizations = spec.quantizations;
     }
-    if (opts.tools?.length) {
-      // Refuse a provider that would silently drop the tools and answer from memory.
-      provider.require_parameters = true;
-    }
+    // NOTE: we deliberately do NOT set provider.require_parameters. Combined with a hard
+    // single-provider pin + allow_fallbacks:false, it filters to endpoints whose declared
+    // supported_parameters enumerate EVERY sent field (tools, usage accounting) — and that
+    // metadata lags reality, so it 404s ("No endpoints found that can handle the requested
+    // parameters") even on providers that do support tools. The real guard against a
+    // provider silently dropping tools is mechanical and downstream: verify_access.py flags
+    // any seat that claims a directly-read source with an empty tool log.
 
     const body: Record<string, unknown> = {
       model: spec.family,

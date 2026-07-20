@@ -47,11 +47,13 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=canon_mod.SIMILARITY_THRESHOLD)
     ap.add_argument(
         "--matcher",
-        choices=["difflib", "medcpt-ce"],
-        default="difflib",
-        help="canonicalizer similarity. difflib is lexical (splits paraphrases); medcpt-ce "
-        "is the MedCPT cross-encoder (semantic, needs torch). When medcpt-ce is chosen the "
-        "report compares the two and shows how much the recurrence picture moves.",
+        choices=["auto", "difflib", "medcpt-ce"],
+        default="auto",
+        help="canonicalizer similarity. auto (default) uses the MedCPT cross-encoder when "
+        "torch is available and falls back to difflib with a loud warning when it is not. "
+        "difflib is lexical and CANNOT match paraphrases (every objection reads as unique), "
+        "so it is the fallback, not the recommended matcher. Force either explicitly if you "
+        "want to override the auto-detect.",
     )
     ap.add_argument("--check-citations", action="store_true", help="resolve every cited pointer (network)")
     args = ap.parse_args()
@@ -62,8 +64,8 @@ def main() -> int:
     h1("1. POOLABILITY")
     print(f"  rows: {len(cells)}  ok: {len(ok)}  failed: {len(cells) - len(ok)}")
     try:
-        key = records.require_single_content_key(cells)
-        print(f"  content key: {key} (single — cells are comparable)")
+        key = records.require_poolable(cells)
+        print(f"  doc_sha: {key} (one study document; prompts stable per seat — poolable)")
     except ValueError as e:
         print(f"  REFUSING TO POOL: {e}")
         return 2
@@ -101,16 +103,27 @@ def main() -> int:
         obj_cell[uid] = c
         obj_body[uid] = body
 
+    # Default to the matcher that actually works. difflib was proven useless on this task
+    # (all-singletons; it cannot see a paraphrase), so it is the fallback for when torch is
+    # absent, never the default — and when it IS used, say so loudly, because it silently
+    # turns the recurrence and monoculture sections into noise.
     sim_fn = None
-    if args.matcher == "medcpt-ce":
+    if args.matcher in ("auto", "medcpt-ce"):
         from panel_analysis.canon_medcpt import available, medcpt_ce_similarity
 
-        if not available(cross_encoder=True):
-            print("\n  --matcher medcpt-ce requested but torch/transformers/weights are unavailable.")
-            print("  Falling back to difflib. Install the ML extras to use the semantic matcher.")
-            args.matcher = "difflib"
-        else:
+        if available(cross_encoder=True):
             sim_fn = medcpt_ce_similarity
+            args.matcher = "medcpt-ce"
+        elif args.matcher == "medcpt-ce":
+            print("\n  --matcher medcpt-ce requested but torch/transformers/weights are unavailable.")
+            print("  Falling back to difflib. Install analysis/.venv-ml to use the semantic matcher.")
+            args.matcher = "difflib"
+        else:  # auto, torch absent
+            print("\n  WARNING: torch/MedCPT unavailable, so the canonicalizer is difflib (lexical).")
+            print("  difflib cannot match paraphrases, so sections 2-4 (monoculture, recurrence,")
+            print("  confidence gate) will read as all-singletons NOISE. The verdict (section 5) is")
+            print("  unaffected. Run under analysis/.venv-ml for a real recurrence read.")
+            args.matcher = "difflib"
 
     frozen = canon_mod.Canon.load(args.canon) if args.canon and args.canon.exists() else None
     mapping, canon = canon_mod.assign(qualified, canon=frozen, threshold=args.threshold, sim_fn=sim_fn)
@@ -230,7 +243,9 @@ def main() -> int:
     conf_by_slice: dict[tuple[str, int], dict[str, str]] = defaultdict(dict)
     for uid, body in obj_body.items():
         c = obj_cell[uid]
-        conf_by_slice[(c.model_family, c.replicate)][body["_local_id"]] = str(body.get("confidence"))
+        # Seat-qualified to match the ids assembleUpstream hands the adjudicator; raw
+        # ids collide across seats (models copy the envelope example "P1-1").
+        conf_by_slice[(c.model_family, c.replicate)][f'{c.seat}::{body["_local_id"]}'] = str(body.get("confidence"))
 
     violations = 0
     for c in adj:
