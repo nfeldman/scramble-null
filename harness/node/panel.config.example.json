@@ -17,6 +17,7 @@
   "studyDocument": "../controls/NCT01727414-design.md",
   "promptFile": "../../adversarial-design-review-panel-deleaded.md",
   "outputDir": "../runs/control-deleaded",
+  "precedenceFixture": "../controls/NCT01727414-precedence.json",
 
   "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
   "replicates": 5,

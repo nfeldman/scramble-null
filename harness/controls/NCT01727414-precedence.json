@@ -1,0 +1,111 @@
+{
+  "_note": [
+    "Shared precedence conspectus for the NEGATIVE CONTROL (NCT01727414: does ADHD subtype",
+    "moderate methylphenidate response?). Handed identically to every arm via the config's",
+    "precedenceFixture, which skips the per-cell precedence stage.",
+    "",
+    "TWO DISCLOSURES, both load-bearing:",
+    "",
+    "1. NCT01727414 and its own publications are EXCLUDED from this survey. A trial is not",
+    "   its own prior art -- that is correct on its own terms, and it also prevents handing a",
+    "   design review the outcome of the very design it is reviewing. The panel must judge",
+    "   this protocol prospectively, as a reviewer would have in 2006.",
+    "",
+    "2. Every source below was read as an ABSTRACT via PubMed, not as full text. All access",
+    "   fields therefore say \"snippet\". Nothing here is claimed as directly-read."
+  ],
+
+  "verdict": "OPEN-AND-IDENTIFIABLE",
+
+  "claims": [
+    {
+      "claim": "The interaction this trial proposes to estimate -- ADHD subtype (predominantly inattentive vs combined) moderating methylphenidate response -- has already been directly estimated at least twice in placebo-controlled designs. It is therefore not a novel estimand, though neither prior estimate is large.",
+      "confidence": "Corroborated",
+      "sources": [
+        {
+          "title": "A dose-response study of OROS methylphenidate in children with attention-deficit/hyperactivity disorder (Stein et al., 2003, Pediatrics; n=47, placebo-controlled crossover, forced titration across 3 dose levels, explicitly 'to explore potential moderating effects of ADHD subtype')",
+          "url_or_doi": "10.1542/peds.112.5.e404",
+          "access": "snippet"
+        },
+        {
+          "title": "Differential Response to Methylphenidate in Inattentive and Combined Subtype ADHD (Beery, Quay & Pelham, J Atten Disord; n=63 boys, double-blind placebo-controlled, 0.3 mg/kg)",
+          "url_or_doi": "10.1177/1087054712469256",
+          "access": "snippet"
+        }
+      ]
+    },
+    {
+      "claim": "Both prior estimates point the SAME direction: the predominantly-inattentive group derives less benefit, and specifically less benefit from higher doses. Stein reports ADHD-CT showing a clear linear dose-response while ADHD-PI 'were more likely to respond optimally to lower doses and derived less benefit from higher doses'; Beery et al. report small effect sizes (d < .20) for ADHD/I on many behaviours where ADHD/HI responded more strongly. A confirmatory trial is therefore testing a directional hypothesis that already has consistent, if thin, support.",
+      "confidence": "Corroborated",
+      "sources": [
+        { "title": "Stein et al., 2003, Pediatrics", "url_or_doi": "10.1542/peds.112.5.e404", "access": "snippet" },
+        { "title": "Beery, Quay & Pelham, J Atten Disord", "url_or_doi": "10.1177/1087054712469256", "access": "snippet" }
+      ]
+    },
+    {
+      "claim": "The question remains open rather than settled because the prior estimates are small (n=47 and n=63) and because the field's largest and most definitive ADHD trial enrolled ONLY combined type, excluding the inattentive group entirely -- so the evidence base from which dosing guidance is drawn does not contain the subgroup in question.",
+      "confidence": "Single-source",
+      "sources": [
+        {
+          "title": "A 14-month randomized clinical trial of treatment strategies for ADHD (MTA Cooperative Group, 1999, Arch Gen Psychiatry) -- '579 children with ADHD Combined Type'",
+          "url_or_doi": "10.1001/archpsyc.56.12.1073",
+          "access": "snippet"
+        }
+      ]
+    },
+    {
+      "claim": "An independent systematic review and indirect-comparison meta-analysis names the influence of ADHD subtype as an explicit key gap in the evidence base, which corroborates that the question was live in the literature rather than closed.",
+      "confidence": "Single-source",
+      "sources": [
+        {
+          "title": "Comparative benefits and harms of competing medications for adults with ADHD: systematic review and indirect comparison meta-analysis (Peterson, McDonagh & Fu, 2007, Psychopharmacology) -- lists 'influences of ADHD subtype and/or comorbidities' among key gaps in evidence",
+          "url_or_doi": "10.1007/s00213-007-0996-4",
+          "access": "snippet"
+        }
+      ]
+    },
+    {
+      "claim": "CONTESTED, and directly relevant to identifiability: there is evidence that methylphenidate response tracks measured executive/working-memory and self-regulation impairment rather than the DSM subtype label itself, with robust response in children with baseline executive impairment and poor response in those without. If so, DSM subtype is a noisy proxy for the real moderator, and a subtype-defined interaction estimates a diluted version of the underlying effect. This does not make the interaction unidentifiable, but it is a live threat to the construct validity of the moderator and the panel should weigh it.",
+      "confidence": "Contested",
+      "sources": [
+        {
+          "title": "Executive impairment determines ADHD medication response: implications for academic achievement (Hale et al., 2011, J Learn Disabil; double-blind placebo-controlled MPH trials, IT n=19 vs CT n=37)",
+          "url_or_doi": "10.1177/0022219410391191",
+          "access": "snippet"
+        }
+      ]
+    },
+    {
+      "claim": "The interaction is IDENTIFIABLE by a design of the kind proposed. Stein et al. estimated a subtype x dose-response interaction using a placebo-controlled crossover with forced titration across dose levels -- structurally the same design as this protocol, at roughly a quarter of its sample. Identifiability is therefore demonstrated by prior practice rather than merely argued.",
+      "confidence": "Single-source",
+      "sources": [
+        { "title": "Stein et al., 2003, Pediatrics", "url_or_doi": "10.1542/peds.112.5.e404", "access": "snippet" }
+      ]
+    },
+    {
+      "claim": "ADJACENT PRECEDENT, offered as calibration rather than as an answer: a comorbidity other than subtype -- anxiety -- has been shown to moderate methylphenidate response in a placebo-controlled crossover with three dose levels, with the authors concluding that ADHD-with-anxiety 'may constitute a distinct and clinically meaningful subtype'. This establishes that moderator-of-stimulant-response questions of this general shape are routinely posed and answered in this literature.",
+      "confidence": "Single-source",
+      "sources": [
+        {
+          "title": "Differential effects of methylphenidate on working memory in ADHD children with and without comorbid anxiety (Tannock, Ickowicz & Schachar, 1995, JAACAP; n=40, randomized double-blind placebo-controlled crossover, 3 doses)",
+          "url_or_doi": "10.1097/00004583-199507000-00012",
+          "access": "snippet"
+        }
+      ]
+    }
+  ],
+
+  "searched": [
+    "PubMed: (ADHD subtype OR \"predominantly inattentive\" OR \"combined type\") AND methylphenidate AND (response OR efficacy) AND (comparison OR differential OR moderator) -- 34 hits, 20 reviewed by title/abstract",
+    "PubMed: ADHD subtype OR \"predominantly inattentive\" AND methylphenidate AND (response OR moderator OR predictor) AND stimulant -- 80 hits, 15 reviewed",
+    "PubMed metadata retrieved for 7 candidate primary sources spanning 1995-2016",
+    "ClinicalTrials.gov: ADHD + methylphenidate, crossover designs with enrollment >= 60 (run earlier in this project when selecting the control)"
+  ],
+
+  "could_not_reach": [
+    "Full text of every source above: only abstracts were read via PubMed. All access fields are marked snippet accordingly, and no claim here rests on a figure taken from a body table.",
+    "NCT01727414's own registration record and publications were DELIBERATELY EXCLUDED: a trial is not its own prior art, and including them would hand a prospective design review the outcome of the design under review.",
+    "WHO ICTRP and non-US registries were not searched, so non-US trials estimating this interaction would not appear here. 'No further prior art' is therefore a weaker negative than it looks.",
+    "PsycINFO was not reachable; some of the subtype-validity literature lives there rather than in PubMed."
+  ]
+}
