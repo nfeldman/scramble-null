@@ -20,8 +20,9 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseSeatPrompts, promptSeatFor, ALL_SEATS } from './prompts';
-import { Cell, RunConfig, Stage, assembleUpstream, lint, planCells } from './plan';
+import { Cell, RunConfig, Stage, assembleUpstream, assembleAdjudicationContext, lint, planCells } from './plan';
 import { envelopeFor, seatKind, validate } from './schema';
+import { checkAdjudication, isAuthorityViolation, repairInstruction } from './gate';
 import { CellRecord, Ledger, writeManifest } from './store';
 import {
   ChatMessage,
@@ -266,6 +267,18 @@ async function runCell(
       try {
         parsed = JSON.parse(jsonText);
         errs = validate(cell.seat, parsed);
+        // The authority gate: once the shape is valid, an adjudicator's dispositions and
+        // verdict must be admissible given the upstream ledger. Enforced here, at the write
+        // point, so an inadmissible adjudication is retried and then rejected — never
+        // recorded and counted after the fact. Same rule as adjudicate.py; pinned by gate.test.ts.
+        if (errs.length === 0 && seatKind(cell.seat) === 'adjudicator') {
+          try {
+            const ctx = assembleAdjudicationContext(cell, ledger, cfg.precedenceFixture);
+            errs = checkAdjudication(parsed, ctx);
+          } catch (e) {
+            errs = [`authority-gate: could not assemble ledger context — ${(e as Error).message}`];
+          }
+        }
       } catch (e) {
         errs = [`root: JSON.parse failed — ${(e as Error).message}`];
       }
@@ -286,11 +299,12 @@ async function runCell(
     }
 
     if (repairs >= cfg.maxRepairs) {
+      const gate = isAuthorityViolation(errs);
       return {
         ...base,
         ok: false,
-        error: `schema validation failed after ${repairs} repair(s)`,
-        error_code: 'SchemaInvalid',
+        error: `${gate ? 'authority gate' : 'schema validation'} failed after ${repairs} repair(s)`,
+        error_code: gate ? 'AuthorityViolation' : 'SchemaInvalid',
         ended_at: new Date().toISOString(),
         duration_ms: Date.now() - t0,
         raw_text: raw,
@@ -302,13 +316,7 @@ async function runCell(
 
     repairs++;
     messages.push({ role: 'assistant', content: raw });
-    messages.push({
-      role: 'user',
-      content:
-        `Your response failed schema validation:\n\n${errs.map((e) => `  - ${e}`).join('\n')}\n\n` +
-        `Return the corrected JSON object only, in a \`\`\`json fenced block. ` +
-        `Do not change your findings — only fix the serialization.`,
-    });
+    messages.push({ role: 'user', content: repairInstruction(errs) });
   }
 }
 

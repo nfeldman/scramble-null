@@ -159,52 +159,79 @@ export function planCells(cfg: RunConfig): Cell[] {
  * differences are attributable to the seats rather than to 40 independently-drifting
  * conspectuses. The cost is that "does precedence vary by model" stops being measured.
  */
+const objectionsOf = (rec: CellRecord): unknown[] => {
+  const parsed = rec.parsed as Record<string, unknown> | undefined;
+  const objs = parsed?.['objections'];
+  return Array.isArray(objs) ? objs : [];
+};
+
+/**
+ * Pool the panelist rows for one (family, replicate), rejecting a pool that spans study
+ * documents. Shared by `assembleUpstream` and `assembleAdjudicationContext` so the set the
+ * adjudicator is shown and the set the authority gate checks against are the same set.
+ */
+function poolPanelRows(cell: Cell, ledger: Ledger): CellRecord[] {
+  const panelRows = GENERATOR_SEATS.flatMap((s) =>
+    ledger.slice({ seat: s, family: cell.family, replicate: cell.replicate })
+  );
+  if (panelRows.length === 0) {
+    throw new Error(
+      `No panelist rows for ${cell.family} replicate ${cell.replicate}. Run the panelists stage first.`
+    );
+  }
+  // Guard against pooling panelists that reviewed DIFFERENT study documents — the real
+  // hazard when a fixed-path ledger is reused across a doc edit. Key on doc_sha, NOT
+  // content_key: content_key bundles each seat's own prompt, so the six panelist seats
+  // legitimately have six different content_keys, and pooling them is exactly the
+  // intended behaviour. (An earlier version keyed this on content_key and wrongly
+  // rejected every multi-seat assembly.)
+  const docs = new Set(panelRows.map((r) => r.doc_sha));
+  if (docs.size > 1) {
+    throw new Error(
+      `Panelist rows for ${cell.family} replicate ${cell.replicate} span ${docs.size} study-document ` +
+        `versions (doc_sha ${[...docs].join(', ')}). These reviewed different documents and must not be ` +
+        `pooled. Use a fresh outputDir per document version.`
+    );
+  }
+  return panelRows;
+}
+
+/**
+ * Qualify every objection id with its source seat. Models routinely copy the envelope's
+ * literal example ("P1-1") instead of substituting their own seat, so a pooled set can
+ * contain 40 objections wearing 9 names — and then the Null-Arguer cannot address them
+ * one-to-one, and the adjudicator's live[].objection_id (and the authority gate that maps
+ * id -> confidence) silently resolve to the WRONG objection. Enforce uniqueness
+ * structurally here rather than asking the model to be careful.
+ */
+function qualifyObjections(panelRows: CellRecord[]): Record<string, unknown>[] {
+  return panelRows.flatMap((r) =>
+    objectionsOf(r).map((o) => {
+      const rec = o as Record<string, unknown>;
+      return { ...rec, id: `${r.seat}::${rec['id'] ?? '?'}` };
+    })
+  );
+}
+
+const precedenceVerdictFrom = (precedence: unknown): string =>
+  String((precedence as Record<string, unknown> | undefined)?.['verdict'] ?? '');
+
+function resolvePrecedence(cell: Cell, ledger: Ledger, precedenceFixture?: unknown): unknown {
+  if (precedenceFixture !== undefined) {
+    return precedenceFixture;
+  }
+  const rows = ledger.slice({ seat: 'precedence', family: cell.family, replicate: cell.replicate });
+  return rows[0]?.parsed;
+}
+
 export function assembleUpstream(
   cell: Cell,
   ledger: Ledger,
   precedenceFixture?: unknown
 ): { text: string; order: string[] } {
-  const objectionsOf = (rec: CellRecord): unknown[] => {
-    const parsed = rec.parsed as Record<string, unknown> | undefined;
-    const objs = parsed?.['objections'];
-    return Array.isArray(objs) ? objs : [];
-  };
-
   if (cell.seat === 'null-arguer' || cell.seat === 'adjudicator' || cell.seat === ADJUDICATOR_NULL) {
-    const panelRows = GENERATOR_SEATS.flatMap((s) =>
-      ledger.slice({ seat: s, family: cell.family, replicate: cell.replicate })
-    );
-    if (panelRows.length === 0) {
-      throw new Error(
-        `No panelist rows for ${cell.family} replicate ${cell.replicate}. Run the panelists stage first.`
-      );
-    }
-    // Guard against pooling panelists that reviewed DIFFERENT study documents — the real
-    // hazard when a fixed-path ledger is reused across a doc edit. Key on doc_sha, NOT
-    // content_key: content_key bundles each seat's own prompt, so the six panelist seats
-    // legitimately have six different content_keys, and pooling them is exactly the
-    // intended behaviour. (An earlier version keyed this on content_key and wrongly
-    // rejected every multi-seat assembly.)
-    const docs = new Set(panelRows.map((r) => r.doc_sha));
-    if (docs.size > 1) {
-      throw new Error(
-        `Panelist rows for ${cell.family} replicate ${cell.replicate} span ${docs.size} study-document ` +
-          `versions (doc_sha ${[...docs].join(', ')}). These reviewed different documents and must not be ` +
-          `pooled. Use a fresh outputDir per document version.`
-      );
-    }
-    // Qualify every objection id with its source seat. Models routinely copy the
-    // envelope's literal example ("P1-1") instead of substituting their own seat, so a
-    // pooled set can contain 40 objections wearing 9 names — and then the Null-Arguer
-    // cannot address them one-to-one, and the adjudicator's live[].objection_id (and the
-    // authority gate that maps id -> confidence) silently resolve to the WRONG objection.
-    // Enforce uniqueness structurally here rather than asking the model to be careful.
-    let objections: Record<string, unknown>[] = panelRows.flatMap((r) =>
-      objectionsOf(r).map((o) => {
-        const rec = o as Record<string, unknown>;
-        return { ...rec, id: `${r.seat}::${rec['id'] ?? '?'}` };
-      })
-    );
+    const panelRows = poolPanelRows(cell, ledger);
+    let objections: Record<string, unknown>[] = qualifyObjections(panelRows);
     objections = seededShuffle(objections, cell.cellId);
 
     if (cell.seat === ADJUDICATOR_NULL) {
@@ -218,17 +245,7 @@ export function assembleUpstream(
 
     const order = objections.map((o) => String((o as Record<string, unknown>)['id'] ?? '?'));
 
-    let precedence: unknown;
-    if (precedenceFixture !== undefined) {
-      precedence = precedenceFixture;
-    } else {
-      const precedenceRows = ledger.slice({
-        seat: 'precedence',
-        family: cell.family,
-        replicate: cell.replicate,
-      });
-      precedence = precedenceRows[0]?.parsed;
-    }
+    const precedence = resolvePrecedence(cell, ledger, precedenceFixture);
 
     if (cell.seat === 'null-arguer') {
       return {
@@ -271,6 +288,47 @@ export function assembleUpstream(
   }
 
   return { text: '', order: [] };
+}
+
+/**
+ * The ledger context the authority gate needs to check an adjudicator cell: the reviewer
+ * confidence and Null-Arguer verdict per objection id, plus the precedence verdict. Built
+ * from the same pooled, seat-qualified objections the adjudicator was shown (via the shared
+ * `poolPanelRows`/`qualifyObjections` helpers), so the gate checks the set the model
+ * actually saw. Ids are qualified but not shuffled here — the maps are order-independent,
+ * and the ADJUDICATOR_NULL scramble leaves ids untouched, so the same maps apply to it.
+ */
+export function assembleAdjudicationContext(
+  cell: Cell,
+  ledger: Ledger,
+  precedenceFixture?: unknown
+): { confidences: Map<string, string>; nullVerdicts: Map<string, string>; precedence: string } {
+  const objections = qualifyObjections(poolPanelRows(cell, ledger));
+  const confidences = new Map<string, string>();
+  for (const o of objections) {
+    confidences.set(String(o['id']), String(o['confidence']));
+  }
+
+  const nullRows = ledger.slice({ seat: 'null-arguer', family: cell.family, replicate: cell.replicate });
+  if (nullRows.length === 0) {
+    throw new Error(
+      `No null-arguer row for ${cell.family} replicate ${cell.replicate}. Run the null-arguer stage first.`
+    );
+  }
+  const nullVerdicts = new Map<string, string>();
+  const ds = (nullRows[0].parsed as Record<string, unknown> | undefined)?.['dispositions'];
+  if (Array.isArray(ds)) {
+    for (const d of ds) {
+      const rec = d as Record<string, unknown>;
+      nullVerdicts.set(String(rec['objection_id']), String(rec['verdict']));
+    }
+  }
+
+  return {
+    confidences,
+    nullVerdicts,
+    precedence: precedenceVerdictFrom(resolvePrecedence(cell, ledger, precedenceFixture)),
+  };
 }
 
 // --- lint -------------------------------------------------------------------

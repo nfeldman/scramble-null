@@ -4,7 +4,8 @@ import { promptSeatFor } from './prompts';
 import { envelopeFor, seatKind, validate } from './schema';
 import { extractJson, sha256, sleep } from './util';
 import { pickModel } from './models';
-import { Cell, RunConfig, assembleUpstream, lint } from './plan';
+import { Cell, RunConfig, assembleUpstream, assembleAdjudicationContext, lint } from './plan';
+import { checkAdjudication, isAuthorityViolation, repairInstruction } from './gate';
 
 export { Stage, Cell, RunConfig, planCells, projectForNullArguer } from './plan';
 
@@ -136,6 +137,20 @@ export async function runCell(cell: Cell, cfg: RunConfig, ledger: Ledger, token:
       try {
         parsed = JSON.parse(jsonText);
         errs = validate(cell.seat, parsed);
+        // The authority gate: once the shape is valid, an adjudicator's dispositions and
+        // verdict must be admissible given the upstream ledger. Enforced here, at the write
+        // point, so an inadmissible adjudication is retried and then rejected — never
+        // recorded and counted after the fact (the 146-violation failure the gate exists
+        // to prevent). Same rule as analysis/panel_analysis/adjudicate.py; pinned by gate.test.ts.
+        if (errs.length === 0 && seatKind(cell.seat) === 'adjudicator') {
+          try {
+            // Match assembleUpstream above (this path resolves precedence from the ledger).
+            const ctx = assembleAdjudicationContext(cell, ledger);
+            errs = checkAdjudication(parsed, ctx);
+          } catch (e) {
+            errs = [`authority-gate: could not assemble ledger context — ${(e as Error).message}`];
+          }
+        }
       } catch (e) {
         errs = [`root: JSON.parse failed — ${(e as Error).message}`];
       }
@@ -156,11 +171,12 @@ export async function runCell(cell: Cell, cfg: RunConfig, ledger: Ledger, token:
     }
 
     if (repairs >= cfg.maxRepairs) {
+      const gate = isAuthorityViolation(errs);
       return {
         ...base,
         ok: false,
-        error: `schema validation failed after ${repairs} repair(s)`,
-        error_code: 'SchemaInvalid',
+        error: `${gate ? 'authority gate' : 'schema validation'} failed after ${repairs} repair(s)`,
+        error_code: gate ? 'AuthorityViolation' : 'SchemaInvalid',
         ended_at: new Date().toISOString(),
         duration_ms: Date.now() - t0,
         raw_text: raw,
@@ -172,12 +188,6 @@ export async function runCell(cell: Cell, cfg: RunConfig, ledger: Ledger, token:
 
     repairs++;
     messages.push(vscode.LanguageModelChatMessage.Assistant(raw));
-    messages.push(
-      vscode.LanguageModelChatMessage.User(
-        `Your response failed schema validation:\n\n${errs.map((e) => `  - ${e}`).join('\n')}\n\n` +
-          `Return the corrected JSON object only, in a \`\`\`json fenced block. ` +
-          `Do not change your findings — only fix the serialization.`
-      )
-    );
+    messages.push(vscode.LanguageModelChatMessage.User(repairInstruction(errs)));
   }
 }

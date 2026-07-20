@@ -1,0 +1,595 @@
+{
+  "admissible_dispositions": [
+    {
+      "confidence": "Demonstrated",
+      "null_verdict": "DEFEATED",
+      "allowed": [
+        "FALSE-POSITIVE"
+      ]
+    },
+    {
+      "confidence": "Demonstrated",
+      "null_verdict": "SURVIVES",
+      "allowed": [
+        "BLOCKING",
+        "MONITORABLE",
+        "OPEN-QUESTION",
+        "REPAIRABLE-PREREGISTRATION"
+      ]
+    },
+    {
+      "confidence": "Demonstrated",
+      "null_verdict": "UNDERDETERMINED",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    },
+    {
+      "confidence": "Grounded",
+      "null_verdict": "DEFEATED",
+      "allowed": [
+        "FALSE-POSITIVE"
+      ]
+    },
+    {
+      "confidence": "Grounded",
+      "null_verdict": "SURVIVES",
+      "allowed": [
+        "MONITORABLE",
+        "OPEN-QUESTION",
+        "REPAIRABLE-PREREGISTRATION"
+      ]
+    },
+    {
+      "confidence": "Grounded",
+      "null_verdict": "UNDERDETERMINED",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    },
+    {
+      "confidence": "Asserted",
+      "null_verdict": "DEFEATED",
+      "allowed": [
+        "FALSE-POSITIVE"
+      ]
+    },
+    {
+      "confidence": "Asserted",
+      "null_verdict": "SURVIVES",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    },
+    {
+      "confidence": "Asserted",
+      "null_verdict": "UNDERDETERMINED",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    },
+    {
+      "confidence": "Speculative",
+      "null_verdict": "DEFEATED",
+      "allowed": [
+        "FALSE-POSITIVE"
+      ]
+    },
+    {
+      "confidence": "Speculative",
+      "null_verdict": "SURVIVES",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    },
+    {
+      "confidence": "Speculative",
+      "null_verdict": "UNDERDETERMINED",
+      "allowed": [
+        "OPEN-QUESTION"
+      ]
+    }
+  ],
+  "admissible_verdicts": [
+    {
+      "dispositions": [],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Showable"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Showable"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "OPEN-QUESTION"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Showable"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "MONITORABLE"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Showable-with-named-repairs"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-AND-IDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Showable-with-named-repairs",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "OPEN-BUT-CONTESTED-IDENTIFIABILITY",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous",
+        "Underspecified-blocking"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-SETTLED",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": false,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    },
+    {
+      "dispositions": [
+        "REPAIRABLE-PREREGISTRATION",
+        "BLOCKING"
+      ],
+      "precedence": "LIKELY-UNIDENTIFIABLE",
+      "composite_found": true,
+      "allowed": [
+        "Possibly-vacuous"
+      ]
+    }
+  ]
+}
