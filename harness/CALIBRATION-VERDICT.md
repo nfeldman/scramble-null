@@ -1,0 +1,70 @@
+# Calibration verdict — negative control (NCT01727414, de-leaded arm)
+
+Run completed 2026-07-20 10:09. Analysis: MedCPT cross-encoder matcher, 505 ledger
+rows (272 ok / 233 failed — **partial grid; treat rates as directional**), 10 replicates
+per cell, four lineages (claude-sonnet-5, deepseek-v4-pro, gemini-3.1-pro, gpt-5.6-luna).
+Predictions were recorded before the run (transcript 2026-07-20, "What I actually predict,
+stated now so it can be wrong"); scored here against the analysis.
+
+## The pre-registered bar, and the result
+
+Stated before the run: *"near-zero blocks, a swiss-cheese arm that visibly degrades, and
+persona_lift that survives contact with model_lift. Two of three would still be informative.
+Zero of three means we built a well-instrumented random number generator, and the
+instrumentation is what would tell us so."*
+
+**Zero of three.** By its own pre-registered standard, the apparatus in its current state
+is a well-instrumented random number generator — and the instrumentation is what says so.
+That is a real result: the negative control did its job. A published, funded, completed
+trial should not be blockable, and this panel blocks it about half the time.
+
+## Prediction scorecard
+
+| # | Prediction (stated before run) | Result | Verdict |
+|---|---|---|---|
+| 1 | Block rate at or near zero (the whole point of the control) | Verdict distribution: Underspecified-**blocking** 4/7, Showable-with-repairs 3/7; normalized entropy **0.985**; **146 authority-gate violations** where the adjudicator assigned standing the ledger doesn't support | **FALSIFIED.** Not near-zero; blocking is modal and the distribution is a coin flip. The bar is not a trialist's bar. |
+| 2 | Hale executive-function objection dominates (would measure the conspectus, not the panel) | Top recurrence is C005 (unoperationalized I/E judgement) and C008 (blinding-integrity), not a clean Hale-EF cluster | **Not cleanly scorable** from these sections; no dominant EF cluster surfaced. Needs the canonical-objection gloss map to settle. |
+| 3 | model_lift > persona_lift (the uncomfortable one — seats are one model in hats) | persona_lift **0.030**, model_lift **0.043** | **CONFIRMED, uncomfortable.** Lineage buys more independence than persona. Both small; the "panel" framing does less work than the design claims. |
+| 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse).** The adjudicator finds fatal paths in scrambled objections at the same rate as real ones. On this evidence the adjudication stage is a story generator. |
+| 5 | Confidence skews Asserted/Grounded, Demonstrated rare | Distribution skews Grounded/Asserted as expected, **but** the gating rating is unstable: Krippendorff ordinal **α=0.442** (below 0.667) | **PARTIAL / worse than predicted.** "Only Demonstrated may block" is a coin flip wearing a rule; the instability, not the skew, is the finding. |
+
+## What the fixes did
+
+- **Seat-qualified objection IDs are holding.** Objections now appear as `P4::P1-3`, etc.;
+  the cross-seat `P1-1` collision that would have validated against the wrong confidence is
+  gone. The id-collision fix worked.
+- **The precedence hard-coding fix is confirmed necessary in the economics/provenance
+  sections** (de-leaded arm ran; no single-study moderator lock-in observed).
+- New/again-visible failures that only this real run exposes:
+  - **146 authority-gate violations** — "the failure that looks most like diligence."
+    The adjudicator repeatedly upgrades UNDERDETERMINED/SURVIVES objections to
+    BLOCKING/REPAIRABLE. The one-way authority cap is not holding at the adjudication seat.
+  - **48/162 canonical objections are unanchored** to the document (quoted text not found)
+    yet sit in the ledger where they can acquire standing — they belong in
+    `concerns-I-could-not-anchor` per the panel's own rule.
+  - **147 overclaimed sources** — cited as directly-read, never fetched (mostly the control's
+    own registry page + one PMC article). `verify_citation` can't see this; the pointer
+    resolves and the figure may match, but the claim carries more access than it earned.
+  - **Provider provenance lost** (no provider_name recorded) — if these came via OpenRouter,
+    provider drift is indistinguishable from sampling variance. Fix before the real run.
+
+## Economics
+
+$61.93 for 272 priced cells. Per-canonical-objection cost spans 5× across lineages
+(deepseek $0.063, sonnet $0.336) — but objection count is a denominator, not quality.
+
+## What this means for the bet
+
+The apparatus is not yet a trustworthy instrument for reviewing the real the confidential study design:
+by the pre-registered standard it cannot presently tell a sound trial from an unsound one.
+This is the negative control working exactly as intended — it caught the problem before any
+money or credibility was spent on a real-study verdict. The honest next question is whether
+the three failing sections (block calibration, adjudication-stage validity, authority-gate
+enforcement) are fixable, or whether AI-panel design review has a ceiling here.
+
+**Do not run the real study through this panel until sections 5, 6, and 8 pass.**
+Priority order to make that possible: (1) enforce the one-way authority cap in the
+substrate so the 146 violations become impossible, not just counted; (2) move unanchored
+objections out of the standing-eligible ledger mechanically; (3) diagnose why the
+swiss-cheese arm doesn't degrade — if the adjudicator rationalizes scrambled input, no
+amount of gate-tightening upstream saves the verdict.
