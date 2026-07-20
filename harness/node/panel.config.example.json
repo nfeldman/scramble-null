@@ -19,7 +19,7 @@
   "outputDir": "../runs/control-deleaded",
 
   "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
-  "replicates": 10,
+  "replicates": 5,
   "temperature": 1.0,
   "concurrency": 4,
   "maxRepairs": 2,

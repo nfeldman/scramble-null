@@ -375,12 +375,11 @@ searched.
 
 The chartered question has two parts:
 
-  (1) PRECEDENCE. Has the interaction this trial is built to estimate — the change in
-      methylphenidate-vs-placebo ADHD response as a function of trauma exposure /
-      current PTSD or cPTSD / childhood maltreatment — already been estimated, in any
-      of: dedicated ADHD+PTSD comorbidity trials; stimulant RCTs with trauma or
-      maltreatment moderator analyses; secondary/pooled analyses; observational
-      treatment-response cohorts. If yes, what is the estimated direction and size,
+  (1) PRECEDENCE. Read the study document and identify for yourself the interaction it is
+      built to estimate: the treatment contrast, and the moderator that contrast is
+      claimed to vary with. Has THAT interaction already been estimated, in any of:
+      dedicated trials of that subgroup or comorbidity; RCTs that analysed that
+      moderator; secondary/pooled analyses; observational treatment-response cohorts. If yes, what is the estimated direction and size,
       and how settled is it?
 
   (2) ANSWERABILITY. Independent of precedence: is this interaction IDENTIFIABLE by a

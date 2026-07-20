@@ -92,6 +92,19 @@ It exists for two reasons.
 SURGICAL: dict[str, list[tuple[str, str]]] = {
     "precedence": [
         (
+            "Has the interaction this trial is built to estimate — the change in\n"
+            "      methylphenidate-vs-placebo ADHD response as a function of trauma exposure /\n"
+            "      current PTSD or cPTSD / childhood maltreatment — already been estimated, in any\n"
+            "      of: dedicated ADHD+PTSD comorbidity trials; stimulant RCTs with trauma or\n"
+            "      maltreatment moderator analyses; secondary/pooled analyses; observational\n"
+            "      treatment-response cohorts.",
+            "Read the study document and identify for yourself the interaction it is\n"
+            "      built to estimate: the treatment contrast, and the moderator that contrast is\n"
+            "      claimed to vary with. Has THAT interaction already been estimated, in any of:\n"
+            "      dedicated trials of that subgroup or comorbidity; RCTs that analysed that\n"
+            "      moderator; secondary/pooled analyses; observational treatment-response cohorts.",
+        ),
+        (
             "or is it structurally confounded — e.g. by\n"
             "      differential blinding leakage, by trauma-corrupted childhood-onset\n"
             "      ascertainment, or by AISRS/PTSD construct overlap — such that no clean estimate\n"

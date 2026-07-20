@@ -49,13 +49,21 @@ npm run compile >/dev/null # compile runs with NO key in its environment
 
 # studyDocument + outputDir, resolved by the CLI relative to node/. JSON.parse, not
 # require(): never executes the file, and lets us reject an absent value before spending.
-{ read -r STUDY; read -r OUTDIR; } < <(node -e '
+{ read -r STUDY; read -r OUTDIR; read -r HAS_PREC_FIXTURE; } < <(node -e '
   const fs = require("fs");
   const c = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
   const need = (k) => { const v = c[k]; if (!v || typeof v !== "string") { process.stderr.write(k + " missing/invalid in config\n"); process.exit(3); } return v; };
   console.log(need("studyDocument"));
   console.log(need("outputDir"));
+  console.log(c.precedenceFixture ? "yes" : "no");
 ' "$CFG_PATH")
+
+# A shared conspectus replaces the precedence stage; running it would pay for cells
+# nothing reads (planCells refuses it outright).
+STAGES=(precedence panelists null-arguer adjudicator swiss-cheese-null)
+if [ "$HAS_PREC_FIXTURE" = "yes" ]; then
+  STAGES=(panelists null-arguer adjudicator swiss-cheese-null)
+fi
 LEDGER="$NODE_DIR/$OUTDIR/cells.jsonl"
 
 count_ok() {
@@ -86,7 +94,7 @@ echo "==> config: $CONFIG   ->   $OUTDIR"
 [ "$already_ok" -gt 0 ] && echo "==> ledger already has $already_ok ok cells; a re-run only pays for the rest."
 echo "==> cost preview — the two dominant stages (precedence + panelists), no spend:"
 echo "    (null-arguer, adjudicator and the swiss-cheese-null control follow and add more)"
-for s in precedence panelists; do
+for s in "${STAGES[0]}" panelists; do
   node out/cli.js --config "$CONFIG" --stage "$s" --dry-run
 done
 
@@ -108,7 +116,7 @@ fi
 # if the FIRST stage adds no successful cells at all, something is fundamentally
 # wrong (bad key/roster/network) and we stop before spending on later stages.
 ok_before_precedence="$(count_ok)"
-for stage in precedence panelists null-arguer adjudicator swiss-cheese-null; do
+for stage in "${STAGES[@]}"; do
   echo ""
   echo "======================================================================"
   echo "==> stage: $stage"
@@ -119,7 +127,7 @@ for stage in precedence panelists null-arguer adjudicator swiss-cheese-null; do
     echo "!! stage '$stage' reported failures (rc=$stage_rc). Cells are resumable;"
     echo "!! re-run this script to retry them. Continuing."
   fi
-  if [ "$stage" = "precedence" ] && [ "$stage_rc" != 0 ] && [ "$(count_ok)" -le "$ok_before_precedence" ]; then
+  if [ "$stage" = "${STAGES[0]}" ] && [ "$stage_rc" != 0 ] && [ "$(count_ok)" -le "$ok_before_precedence" ]; then
     echo "!! No new successful cells in the first stage — bad key, model roster, or"
     echo "!! network. Stopping before spending more."
     exit 1

@@ -56,9 +56,29 @@ def main() -> int:
         "want to override the auto-detect.",
     )
     ap.add_argument("--check-citations", action="store_true", help="resolve every cited pointer (network)")
+    ap.add_argument(
+        "--max-replicate",
+        type=int,
+        help="analyse only replicates 1..N. Use this when the ledger holds more replicates "
+        "for some seats than others (e.g. the config was lowered mid-experiment): an "
+        "unbalanced grid biases the monoculture diagnostic, which compares seats WITHIN a "
+        "replicate and would silently compare fewer seats in the higher ones.",
+    )
+    ap.add_argument(
+        "--precedence-fixture",
+        type=Path,
+        help="shared precedence conspectus JSON. Supply the same file the run used, so the "
+        "authority gate can read its verdict when there are no per-cell precedence rows.",
+    )
     args = ap.parse_args()
 
     cells = records.load(args.ledger)
+    if args.max_replicate:
+        dropped = sum(1 for c in cells if c.replicate > args.max_replicate)
+        cells = [c for c in cells if c.replicate <= args.max_replicate]
+        if dropped:
+            print(f"  (--max-replicate {args.max_replicate}: excluded {dropped} rows from higher "
+                  f"replicates so the grid is balanced)")
     ok = [c for c in cells if c.ok]
 
     h1("1. POOLABILITY")
@@ -237,6 +257,13 @@ def main() -> int:
 
     # --- 6. authority gate ---------------------------------------------------
     h1("6. AUTHORITY-GATE VIOLATIONS")
+    shared_precedence = None
+    if args.precedence_fixture and args.precedence_fixture.exists():
+        import json as _json
+
+        shared_precedence = _json.loads(args.precedence_fixture.read_text())
+        print(f"  using the shared precedence conspectus ({args.precedence_fixture.name}): "
+              f"verdict {shared_precedence.get('verdict')}")
     # Confidences must be scoped to the (model, replicate) slice the adjudicator
     # actually saw. A global map would import objections from other replicates -- where
     # they may not exist at all -- and then report them as silently dropped.
@@ -261,6 +288,8 @@ def main() -> int:
         for pc in ok:
             if pc.seat == "precedence" and pc.model_family == c.model_family and pc.replicate == c.replicate:
                 prec = str((pc.parsed or {}).get("verdict"))
+        if prec is None and shared_precedence is not None:
+            prec = str(shared_precedence.get("verdict"))
         if prec is None:
             print(f"  {c.model_family} r{c.replicate}: no precedence cell — cannot check the verdict gate")
             continue

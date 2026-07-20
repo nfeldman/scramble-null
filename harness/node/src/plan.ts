@@ -17,6 +17,8 @@ import { sha256, shortSha } from './util';
 export type Stage = 'precedence' | 'panelists' | 'null-arguer' | 'adjudicator' | 'swiss-cheese-null';
 
 export interface RunConfig {
+  /** A shared precedence conspectus handed to every arm; skips the precedence stage. */
+  precedenceFixture?: unknown;
   stage: Stage;
   seats: string[];
   models: string[];
@@ -100,6 +102,13 @@ export function projectForNullArguer(objections: unknown[]): unknown[] {
 // --- planning ---------------------------------------------------------------
 
 export function planCells(cfg: RunConfig): Cell[] {
+  if (cfg.stage === 'precedence' && cfg.precedenceFixture !== undefined) {
+    throw new Error(
+      'A shared precedence conspectus is configured, so the precedence stage must not run — ' +
+        'running it would produce cells nothing reads and pay for them. Remove ' +
+        '"precedenceFixture" from the config to run the stage instead.'
+    );
+  }
   let seats: string[];
   if (cfg.stage === 'panelists') {
     seats = cfg.seats.filter((s) => GENERATOR_SEATS.includes(s));
@@ -141,7 +150,20 @@ export function planCells(cfg: RunConfig): Cell[] {
  * adjudicator. That is what makes the k verdicts a sampling distribution rather
  * than k correlated re-readings of one panel.
  */
-export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; order: string[] } {
+/**
+ * Assemble the upstream context a downstream seat consumes.
+ *
+ * `precedenceFixture`, when supplied, replaces the per-(model,replicate) precedence cell
+ * with ONE shared conspectus given to every arm. That is a deliberate design choice, not
+ * just a saving: it removes precedence variability as a confound, so downstream
+ * differences are attributable to the seats rather than to 40 independently-drifting
+ * conspectuses. The cost is that "does precedence vary by model" stops being measured.
+ */
+export function assembleUpstream(
+  cell: Cell,
+  ledger: Ledger,
+  precedenceFixture?: unknown
+): { text: string; order: string[] } {
   const objectionsOf = (rec: CellRecord): unknown[] => {
     const parsed = rec.parsed as Record<string, unknown> | undefined;
     const objs = parsed?.['objections'];
@@ -177,7 +199,7 @@ export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; or
     // cannot address them one-to-one, and the adjudicator's live[].objection_id (and the
     // authority gate that maps id -> confidence) silently resolve to the WRONG objection.
     // Enforce uniqueness structurally here rather than asking the model to be careful.
-    let objections = panelRows.flatMap((r) =>
+    let objections: Record<string, unknown>[] = panelRows.flatMap((r) =>
       objectionsOf(r).map((o) => {
         const rec = o as Record<string, unknown>;
         return { ...rec, id: `${r.seat}::${rec['id'] ?? '?'}` };
@@ -189,15 +211,24 @@ export function assembleUpstream(cell: Cell, ledger: Ledger): { text: string; or
       // Graft mechanisms across loci. Ids are untouched, so the null-arguer's
       // dispositions still key correctly onto them -- only the alignment is destroyed.
       objections = scrambleObjections(
-        objections as Record<string, unknown>[],
+        objections,
         (idx) => seededShuffle(idx, cell.cellId + '::scramble')
       );
     }
 
     const order = objections.map((o) => String((o as Record<string, unknown>)['id'] ?? '?'));
 
-    const precedenceRows = ledger.slice({ seat: 'precedence', family: cell.family, replicate: cell.replicate });
-    const precedence = precedenceRows[0]?.parsed;
+    let precedence: unknown;
+    if (precedenceFixture !== undefined) {
+      precedence = precedenceFixture;
+    } else {
+      const precedenceRows = ledger.slice({
+        seat: 'precedence',
+        family: cell.family,
+        replicate: cell.replicate,
+      });
+      precedence = precedenceRows[0]?.parsed;
+    }
 
     if (cell.seat === 'null-arguer') {
       return {

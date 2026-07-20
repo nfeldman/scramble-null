@@ -46,6 +46,9 @@ interface Config {
   maxRepairs: number;
   /** Only used to project spend in --dry-run. */
   expectedOutputTokens?: number;
+  /** Path (relative to this config) to a shared precedence conspectus JSON. When set,
+   *  the precedence stage is skipped and every arm receives this one conspectus. */
+  precedenceFixture?: string;
   /** Give the investigating seats search tools. Default true. */
   tools?: boolean;
   /** Cap on tool round-trips per cell. Default 12. */
@@ -131,7 +134,7 @@ async function runCell(
 
   let upstream: { text: string; order: string[] };
   try {
-    upstream = assembleUpstream(cell, ledger);
+    upstream = assembleUpstream(cell, ledger, cfg.precedenceFixture);
   } catch (e) {
     return fail(e);
   }
@@ -376,6 +379,21 @@ async function main(): Promise<number> {
     );
   }
 
+  // A shared precedence conspectus, if configured: one conspectus for every arm instead
+  // of a per-(model,replicate) precedence cell. Removes precedence drift as a confound
+  // and takes the precedence stage out of the paid run entirely.
+  let precedenceFixture: unknown;
+  if (cfgRaw.precedenceFixture) {
+    const fp = resolve(cfgRaw.precedenceFixture);
+    try {
+      precedenceFixture = JSON.parse(await fs.readFile(fp, 'utf8'));
+    } catch (e) {
+      console.error(`precedenceFixture unreadable at ${fp}: ${(e as Error).message}`);
+      return 1;
+    }
+    console.log(`  precedence: SHARED conspectus from ${cfgRaw.precedenceFixture} (stage skipped)`);
+  }
+
   const runId = new Date().toISOString().replace(/[:.]/g, '-');
   const cfg: RunConfig = {
     stage,
@@ -389,6 +407,7 @@ async function main(): Promise<number> {
     docSha: sha256(studyDoc),
     prompts,
     runId,
+    precedenceFixture,
   };
 
   const outDir = resolve(cfgRaw.outputDir);
