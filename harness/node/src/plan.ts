@@ -99,6 +99,32 @@ export function projectForNullArguer(objections: unknown[]): unknown[] {
   });
 }
 
+/**
+ * Strip harness-internal provenance fields (any key prefixed with `_`) before an
+ * objection array is serialized into ANY model's prompt.
+ *
+ * The null model stamps `_scrambled_from` on every grafted objection so the scramble
+ * stays auditable. If that field reaches the adjudicator it becomes a machine-obvious
+ * "this objection was tampered with" flag — and the swiss-cheese null stops being
+ * surface-identical to the real arm, which is the one property the null exists to hold.
+ * A null the adjudicator can detect by a marker instead of by incoherence measures the
+ * marker, not the reasoning. The graft is reconstructable deterministically from the
+ * seed, so dropping the field from the prompt loses nothing auditable — post-hoc
+ * analysis regenerates it. Apply to both downstream serializations so "no internal
+ * field ever reaches a model" holds uniformly, not just on the path that happens to add one.
+ */
+export function stripInternalFields(objections: Record<string, unknown>[]): Record<string, unknown>[] {
+  return objections.map((o) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(o)) {
+      if (!k.startsWith('_')) {
+        out[k] = v;
+      }
+    }
+    return out;
+  });
+}
+
 // --- planning ---------------------------------------------------------------
 
 export function planCells(cfg: RunConfig): Cell[] {
@@ -245,6 +271,13 @@ export function assembleUpstream(
 
     const order = objections.map((o) => String((o as Record<string, unknown>)['id'] ?? '?'));
 
+    // Everything that reaches a model is stripped of internal provenance fields. `order`
+    // and the id-qualification are computed from the full objects above; only the
+    // serialized-into-prompt copy is projected. On the real arm this is a no-op (no `_`
+    // fields exist); on the null arm it removes the `_scrambled_from` giveaway that would
+    // otherwise let the adjudicator detect the scramble by a marker instead of by incoherence.
+    const promptObjections = stripInternalFields(objections);
+
     const precedence = resolvePrecedence(cell, ledger, precedenceFixture);
 
     if (cell.seat === 'null-arguer') {
@@ -257,7 +290,7 @@ export function assembleUpstream(
           `POOLED OBJECTION BLOCKS (${objections.length}) — you see only these blocks, ` +
           `not the reviewers' reasoning, and not their confidence ratings.\n\n` +
           '```json\n' +
-          JSON.stringify(projectForNullArguer(objections), null, 2) +
+          JSON.stringify(projectForNullArguer(promptObjections), null, 2) +
           '\n```\n',
         order,
       };
@@ -277,7 +310,7 @@ export function assembleUpstream(
         '\n```\n\n' +
         `REVIEWERS' OBJECTION BLOCKS (${objections.length}, with confidence ratings)\n\n` +
         '```json\n' +
-        JSON.stringify(objections, null, 2) +
+        JSON.stringify(promptObjections, null, 2) +
         '\n```\n\n' +
         `NULL-ARGUER DISPOSITIONS\n\n` +
         '```json\n' +
