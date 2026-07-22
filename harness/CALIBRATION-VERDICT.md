@@ -25,7 +25,7 @@ trial should not be blockable, and this panel blocks it about half the time.
 | 1 | Block rate at or near zero (the whole point of the control) | Verdict distribution: Underspecified-**blocking** 4/7, Showable-with-repairs 3/7; normalized entropy **0.985**; **146 authority-gate violations** where the adjudicator assigned standing the ledger doesn't support | **FALSIFIED.** Not near-zero; blocking is modal and the distribution is a coin flip. The bar is not a trialist's bar. |
 | 2 | Hale executive-function objection dominates (would measure the conspectus, not the panel) | Top recurrence is C005 (unoperationalized I/E judgement) and C008 (blinding-integrity), not a clean Hale-EF cluster | **Not cleanly scorable** from these sections; no dominant EF cluster surfaced. Needs the canonical-objection gloss map to settle. |
 | 3 | model_lift > persona_lift (the uncomfortable one — seats are one model in hats) | persona_lift **0.030**, model_lift **0.043** | **CONFIRMED, uncomfortable.** Lineage buys more independence than persona. Both small; the "panel" framing does less work than the design claims. |
-| 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse)** — ⚠️ **superseded 2026-07-22, see correction below.** |
+| 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse)** — ✅ **re-confirmed leak-free 2026-07-22 (6/6, p=1.0); see correction below.** |
 | 5 | Confidence skews Asserted/Grounded, Demonstrated rare | Distribution skews Grounded/Asserted as expected, **but** the gating rating is unstable: Krippendorff ordinal **α=0.442** (below 0.667) | **PARTIAL / worse than predicted.** "Only Demonstrated may block" is a coin flip wearing a rule; the instability, not the skew, is the finding. |
 
 ## What the fixes did
@@ -76,19 +76,24 @@ amount of gate-tightening upstream saves the verdict.
 Two of the claims above were made on confounded evidence. Full trail:
 [`findings/RUNNING-LOG.md`](findings/RUNNING-LOG.md).
 
-**Prediction #4 was confounded by a blinding leak, and is downgraded from "story
-generator" to open/partial.** The swiss-cheese null grafts each objection's mechanism
-onto a mismatched locus *and* stamped `_scrambled_from` on every objection — a
-machine-obvious tamper flag that reached the adjudicator's prompt (100% of objections)
-and that the real arm never carries. So the "indistinguishable" result measured the
-marker, not the reasoning. Fixed in commit `bbd6b445` (`stripInternalFields`, mirroring
-the existing `projectForNullArguer` blind; regression test added). A leak-free re-run
-(`tools/pair_null.py`, n=6, BLOCKING-disposition metric) shows the null blocking **0.59×
-the real arm** where the leaky run tied at **1.00×** on the same cells — i.e. the
-apparatus **partially discriminates** coherent from incoherent objections. It still does
-not cleanly collapse (blocks 10, blocking verdict 5/6), so #4 is **not cleared** — but
-"story generator" is withdrawn. Revising the specific Fisher `composite_found` statistic
-needs a full `run_analysis.py` re-run on leak-free inputs; not yet done.
+**Prediction #4 STANDS — re-confirmed on leak-free inputs.** A `_scrambled_from` blinding
+leak was found and fixed (commit `bbd6b445`: the null stamped a tamper marker on every
+objection that reached the adjudicator's prompt; `stripInternalFields` now strips it,
+mirroring `projectForNullArguer`; regression test added). But the leak was **not** the
+cause of #4. Re-running `run_analysis.py` §8 on leak-free inputs gives real
+`composite_found` **7/7**, scrambled **6/6**, Fisher **p=1.0** — the composition pass
+declares a latent fatal path in **100% of scrambled objection sets**, indistinguishable
+from real. `anthropic r4` null has 0 blocking dispositions yet `composite_found=true`: it
+manufactures a fatal path from nothing.
+
+An earlier draft of this correction (same day) claimed #4 was "downgraded to open/partial,
+story generator withdrawn." **That was wrong** — it scored the fix against BLOCKING
+dispositions (`tools/pair_null.py`: 17→10, 0.59×), a *secondary* metric the leak did
+inflate, instead of #4's actual `composite_found` endpoint (which went 0.71→**1.00**
+leak-free — up, not down). The full trail, including the error, is in
+[`findings/RUNNING-LOG.md`](findings/RUNNING-LOG.md). Net: the leak fix made the
+experiment cleaner; the adversarial finding is unchanged. #4 is now a **design** problem
+(the pass has no way to return `composite_found=false` on incoherent input), not a bug.
 
 **The "146 authority-gate violations" were counted before runtime enforcement.** The gate
 is now enforced in the substrate (commit `64a78da6`): in the re-run, openai r5 failed

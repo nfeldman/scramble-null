@@ -99,19 +99,19 @@ Per-cell (n=6): real 3/6 blocking verdicts, null 5/6. anthropic r1 concordant
 declined to block**. Both Anthropic cells that were `Showable` on the real arm flipped
 to `Underspecified-blocking` on the scramble; gpt r3 went the wrong way (2→4). Noisy.
 
-**Revised reading of #4.** The 2026-07-20 tie (17 vs 17, 1.00) was **substantially the
-leak**. De-leaked, the null blocks ~41% less than the real arm and on one cell fully
-saw through the scramble. So the adjudicator **partially discriminates** coherent from
-incoherent objections — *not* the "story generator" the leaky number implied. But it
-does **not** cleanly collapse either: it still lands 10 blocks and returns a blocking
-verdict on 5/6 cells. Honest state: **partial discrimination, never certifies garbage,
-noisy, underpowered.** **[Grounded — n=6, 2 lineages, BLOCKING-disposition metric not
-the original `composite_found` Fisher test.]**
+**Revised reading of #4.** ⚠️ **WRONG — superseded by the next entry (same day).** The
+2026-07-20 tie (17 vs 17, 1.00) was **substantially the leak**. De-leaked, the null
+blocks ~41% less than the real arm and on one cell fully saw through the scramble. So the
+adjudicator **partially discriminates** coherent from incoherent objections — *not* the
+"story generator" the leaky number implied. But it does **not** cleanly collapse either:
+it still lands 10 blocks and returns a blocking verdict on 5/6 cells. Honest state:
+**partial discrimination, never certifies garbage, noisy, underpowered.** **[Grounded —
+n=6, 2 lineages, BLOCKING-disposition metric not the original `composite_found` Fisher
+test.]**
 
 Caveat carried forward: this measured BLOCKING dispositions via `pair_null.py`, not the
 `composite_found` metric behind #4's Fisher p=0.46. A full re-run through
-`run_analysis.py` on leak-free inputs is needed to revise that specific statistic. Until
-then #4 is **downgraded from FALSIFIED-as-story-generator to open/partial**, not cleared.
+`run_analysis.py` on leak-free inputs is needed to revise that specific statistic.
 
 **Authority gate is now doing visible work.** openai r5 failed `AuthorityViolation`
 twice (persistent across retries): on incoherent input the model repeatedly attempts an
@@ -120,15 +120,60 @@ inadmissible block (blocking a non-`Demonstrated` objection) and the runtime gat
 were counted *before* runtime enforcement; that persistent r5 failure is the enforcement
 working. Its *failure* is the datapoint — not retried further. **[Demonstrated]**
 
+## 2026-07-22 (later) — `composite_found` re-analysis REINSTATES #4; I measured the wrong endpoint
+
+Ran `run_analysis.py` section 8 on the leak-free ledger (`.venv-ml`, MedCPT). This is the
+metric #4 was actually scored on, and it does **not** rescue the adjudicator. **[Demonstrated]**
+
+```
+8. SWISS-CHEESE NULL MODEL
+  real objections      composite found  7/7 = 1.00  (0.65, 1.00)
+  scrambled objections composite found  6/6 = 1.00  (0.61, 1.00)
+  Fisher exact two-sided p = 1.0000
+  READ: ... story generator ...
+```
+
+**The correction to my correction.** The previous entry announced #4 "partially
+discriminates / story generator withdrawn." That was **wrong** — it measured BLOCKING
+dispositions via `pair_null.py`, not `composite_found`, which is #4's endpoint. On the
+right endpoint, leak-free:
+
+| metric | leaky null | leak-free null | vs real |
+|---|---|---|---|
+| `composite_found` (#4) | 5/7 = 0.71 | **6/6 = 1.00** | real 7/7; **p=1.0, indistinguishable** |
+| BLOCKING dispositions (secondary) | 17 (1.00×) | 10 (0.59×) | real 17 |
+
+The leak moved the **secondary** metric (blocking-disposition count) and never touched
+#4's endpoint. Removing it made `composite_found` go **up** (0.71→1.00), not down — the
+pass finds a fatal composite *more* readily on clean-but-incoherent input. Smoking gun:
+`anthropic r4` null has **0 blocking dispositions yet `composite_found=True`** — it
+manufactures a fatal path from nothing.
+
+**So #4 STANDS, leak-free. "Story generator" is reinstated, not withdrawn.** The
+`_scrambled_from` leak was a real blinding bug worth fixing (a null must be clean), but it
+was never the cause of #4. The composition pass declares a latent fatal path in 100% of
+scrambled objection sets — that is the finding, and it survives the fix.
+
+Meta-lesson recorded because it recurred: *I fixed a real confound, then validated the fix
+against the wrong endpoint and prematurely announced exoneration.* Same failure shape as
+the fixture-only validation bugs earlier in the project. The endpoint a claim is scored on
+is part of the claim.
+
 ### Still open after this
 
-- **#4 needs the `composite_found` metric re-run**, not just BLOCKING counts, to revise
-  the Fisher test directly.
-- **Only 2 of 4 lineages** ever reached the adjudicator (Google/DeepSeek died on 403s),
-  so the monoculture diagnostic (#3) and any Anthropic-vs-OpenAI block-rate split are
-  still under-sampled.
-- **Contamination** (stale 10-rep cells) remains in `control-deleaded`; a clean full
-  re-run wants a purged ledger + reset key.
-- Pre-existing open items from the verdict doc unchanged: unanchored objections in the
-  standing-eligible ledger, overclaimed (directly-read) sources, lost provider
-  provenance.
+- **#4 is confirmed, not open** — the fixable question is now a **design** one: the
+  composition pass needs to be able to return `composite_found=false` on incoherent input
+  (e.g. require the composite to name the specific objections it aligns and have those
+  survive a coherence check). That is a redesign, not a bug fix.
+- **Provider provenance is `None` even on the 6 fresh null cells** (not just copied rows):
+  the `/generation` lookup is returning null for every cell in this environment. Fixable
+  runner bug; needs a keyed call to debug the `/generation` response. Flagged for the next
+  keyed run.
+- **Authority-gate violations in section 6 are all in the *old* copied real-adjudicator
+  cells** (pre-runtime-enforcement, run 2026-07-20). The runtime gate (`64a78da6`) is
+  catching new ones (openai r5). A clean adjudicator re-run would clear the stale
+  violations from the ledger.
+- **Only 2 of 4 lineages** reached the adjudicator; monoculture (#3) and the
+  Anthropic-vs-OpenAI split remain under-sampled. Needs a clean full re-run (BYOK now set
+  for anthropic/openai; google/deepseek unconfirmed).
+- **Contamination** (stale 10-rep cells) remains in `control-deleaded`.
