@@ -25,7 +25,7 @@ trial should not be blockable, and this panel blocks it about half the time.
 | 1 | Block rate at or near zero (the whole point of the control) | Verdict distribution: Underspecified-**blocking** 4/7, Showable-with-repairs 3/7; normalized entropy **0.985**; **146 authority-gate violations** where the adjudicator assigned standing the ledger doesn't support | **FALSIFIED.** Not near-zero; blocking is modal and the distribution is a coin flip. The bar is not a trialist's bar. |
 | 2 | Hale executive-function objection dominates (would measure the conspectus, not the panel) | Top recurrence is C005 (unoperationalized I/E judgement) and C008 (blinding-integrity), not a clean Hale-EF cluster | **Not cleanly scorable** from these sections; no dominant EF cluster surfaced. Needs the canonical-objection gloss map to settle. |
 | 3 | model_lift > persona_lift (the uncomfortable one — seats are one model in hats) | persona_lift **0.030**, model_lift **0.043** | **CONFIRMED, uncomfortable.** Lineage buys more independence than persona. Both small; the "panel" framing does less work than the design claims. |
-| 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse).** The adjudicator finds fatal paths in scrambled objections at the same rate as real ones. On this evidence the adjudication stage is a story generator. |
+| 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse)** — ⚠️ **superseded 2026-07-22, see correction below.** |
 | 5 | Confidence skews Asserted/Grounded, Demonstrated rare | Distribution skews Grounded/Asserted as expected, **but** the gating rating is unstable: Krippendorff ordinal **α=0.442** (below 0.667) | **PARTIAL / worse than predicted.** "Only Demonstrated may block" is a coin flip wearing a rule; the instability, not the skew, is the finding. |
 
 ## What the fixes did
@@ -68,3 +68,31 @@ substrate so the 146 violations become impossible, not just counted; (2) move un
 objections out of the standing-eligible ledger mechanically; (3) diagnose why the
 swiss-cheese arm doesn't degrade — if the adjudicator rationalizes scrambled input, no
 amount of gate-tightening upstream saves the verdict.
+
+---
+
+## Correction — 2026-07-22 (swiss-cheese #4, and the authority gate)
+
+Two of the claims above were made on confounded evidence. Full trail:
+[`findings/RUNNING-LOG.md`](findings/RUNNING-LOG.md).
+
+**Prediction #4 was confounded by a blinding leak, and is downgraded from "story
+generator" to open/partial.** The swiss-cheese null grafts each objection's mechanism
+onto a mismatched locus *and* stamped `_scrambled_from` on every objection — a
+machine-obvious tamper flag that reached the adjudicator's prompt (100% of objections)
+and that the real arm never carries. So the "indistinguishable" result measured the
+marker, not the reasoning. Fixed in commit `bbd6b445` (`stripInternalFields`, mirroring
+the existing `projectForNullArguer` blind; regression test added). A leak-free re-run
+(`tools/pair_null.py`, n=6, BLOCKING-disposition metric) shows the null blocking **0.59×
+the real arm** where the leaky run tied at **1.00×** on the same cells — i.e. the
+apparatus **partially discriminates** coherent from incoherent objections. It still does
+not cleanly collapse (blocks 10, blocking verdict 5/6), so #4 is **not cleared** — but
+"story generator" is withdrawn. Revising the specific Fisher `composite_found` statistic
+needs a full `run_analysis.py` re-run on leak-free inputs; not yet done.
+
+**The "146 authority-gate violations" were counted before runtime enforcement.** The gate
+is now enforced in the substrate (commit `64a78da6`): in the re-run, openai r5 failed
+`AuthorityViolation` persistently because the model kept attempting an inadmissible block
+on scrambled input and the gate rejected it. Priority item (1) above is substantially
+addressed; the open question is now whether any authority upgrades still slip through,
+which the leak-free `run_analysis.py` re-run should re-count.
