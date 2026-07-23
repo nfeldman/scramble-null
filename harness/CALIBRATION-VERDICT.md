@@ -135,3 +135,42 @@ finding than a coin flip, and it is testable for ~$9.60 — 13 fully-paid paneli
 (5/5/5/5 across all four lineages) sit on disk unadjudicated because their null-arguer
 cells died on rate limits. Adjudicating them moves the endpoint from 7 cells on 2 lineages
 to 20 on 4.
+
+---
+
+## Correction — 2026-07-23b (the lineage claim was an n=7 artifact; endpoint now n=19)
+
+The 13 stranded panelist slices were adjudicated for **$6.64 total** (null-arguer $2.34 +
+adjudicator $4.30). The endpoint went from **7 adjudications on 2 lineages to 19 on 4** —
+and it falsified the correction written hours earlier the same day.
+
+**"The verdict is a perfect function of adjudicator lineage" is FALSIFIED.** At n=19 there
+is within-lineage variance: anthropic returns 2 distinct verdicts across 5 replicates,
+deepseek returns 3. The zero-variance pattern was real *of the n=7 data* and did not
+generalize. Replicates therefore **do** buy information at the verdict level, contrary to
+what the earlier correction implied.
+
+**But the lineage effect is real and large:**
+
+| lineage | blocking | distinct verdicts |
+|---|---|---|
+| google | **0/5** | 1 |
+| anthropic | 1/5 | 2 |
+| deepseek | 3/5 | 3 |
+| openai | **4/4** | 1 |
+
+Max−min block-rate spread = **1.00**; permutation test over 200k shuffles, **p = 0.018**.
+So which vendor sits in the adjudicator chair moves the block rate from 0% to 100% on the
+same accepted trial, with the same objections.
+
+**What survives from the earlier correction:** pooling verdicts across lineages remains
+indefensible — a pooled "0.42 blocking" averages arms that run 0.00 to 1.00 — and
+`normalized_entropy` on the pooled distribution remains a statistic about the config's
+vendor mix as much as about the panel. **What is withdrawn:** "perfect function of
+lineage", "zero within-lineage variance", and the implication that replicates are wasted.
+
+**Method note, recorded because it is the third correction in one chain.** The n=7 claim
+was verified correctly against the data it was derived from, and still failed to
+generalize. Confirming a claim on its originating sample is not evidence that it holds —
+only new data tests that. The $6.64 that bought the new data was worth more than any
+further reasoning over the old.
