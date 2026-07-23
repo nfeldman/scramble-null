@@ -118,6 +118,123 @@ the apparatus change itself), and validated by turning `swiss_gate_check.py` gre
 
 ---
 
-## Findings
+## Findings — 2026-07-22 research round (workflow `wf_c1aeaa2c-62b`)
 
-_(appended when the research workflow returns)_
+3 agents, 0 errors, 263k subagent tokens, ~19 min. Q1 Fable@max; Q2, Q3 Opus@xhigh.
+
+### Two factual corrections, both verified against source before recording
+
+1. **`consequence` is a REMEDY, not an effect** (Q1; verified at
+   `adversarial-design-review-panel-deleaded.md:210-211`). Verbatim:
+   `distortion: which named result it biases + direction, or "renders uninterpretable"` /
+   `consequence: ONE concrete, minimal design change that would address it`.
+   **The substrate section above said "the effect" and was wrong — my error, in the brief
+   I wrote and handed to the agents.** Consequence: any design chaining "A's *consequence*
+   enables B" chains through *fixes*. Chain through `distortion`; use `consequence` only
+   for a repair counterfactual. An agent reading the source corrected the brief it was given.
+2. **`ADJUDICATOR_ENVELOPE` is at `harness/node/src/schema.ts:327`**, not `prompts.ts:327`
+   (Q3 correcting Q1; verified — `prompts.ts` is 93 lines). Validator to extend is
+   `schema.ts:202-210`.
+
+### Verdict: the drafted design is REJECTED. Do not ship it.
+
+Q3 red-teamed Q1's proposal with **simulation, not opinion** — replaying the actual
+`nullmodel.ts` derangement 400× over real 40-objection pools drawn from the ledger:
+
+> "No. It will not turn the gate green, and on the ledger's own evidence it risks
+> **inverting the sign of the separation**."
+
+**The structural defect — conjunctive per link, existential over the pool.** Every
+requirement is per-link or per-member, but a composite is an *existential* over ordered
+pairs and the model picks the pair. Live sets run 15–48 objections (median ~41) ⇒ ~1,600
+candidate ordered pairs, and `path.length>=2` needs exactly **one** surviving link.
+Measured: 23.3% of individual grafted objections pass as an acting side, and **100.0% of
+scrambled cells contain at least one fully satisfiable link**. Every requirement *prunes*
+(drops a member, deletes a link) rather than *negates*, so `composite_found=false` never
+fires. Projected scrambled ≈ **0.6–0.8**, nowhere near the ≤0.34 ceiling.
+
+**It also fails from the REAL side, worse than Q1's own self-critique predicted.**
+`LOAD-BEARING`'s drop rule ("if the composite stands when this repair lands, that objection
+is decoration") is a **sufficiency** test, but an AND-composite is a claim of **necessity**.
+It prunes *both* of the ledger's strongest real composites and the protocol's named
+must-find composite — all three explicitly say no single repair restores interpretability,
+which is the signature of a genuine conjunction. It penalizes the real arm *asymmetrically*:
+honest composites volunteer that one repair does not suffice; confabulated ones do not.
+Projected real ≈ 0.29–0.43 ⇒ separation ≈ 0 or **negative**.
+
+**Constraint 1 (no overfitting) is violated.** The two discriminating requirements
+(`follows_from`, the consequence counterfactual) are keyed to exactly the two fields *this*
+null grafts. Against a `break`-grafting null, an unrelated-protocol set, or a wholesale
+fabricated objection, they pass ~100%. `DEFEAT` is sourced from `needs_verify`, which the
+graft **preserves** and which is non-empty on 100% of 1,399 measured objections — it
+contributes **zero bits**. It is a fluency tax, not a filter.
+
+**A structural point that constrains any fix:** an analysis-side (`harness/analysis/`)
+check runs *post hoc* and therefore **cannot lower `composite_found`** — so it cannot move
+the gate metric at all. Anything intended to force `composite_found=false` must be enforced
+at the **write point** in `cli.ts`, exactly as the authority gate already is.
+
+### The direction that survives: forced census (Q3's top patch + Q2's spine)
+
+Convert the composite from an **existential search** into a **forced census**, so the model
+loses the freedom to quietly discard the 38 incoherent objections and defend only the 2 that
+happen to cohere:
+
+1. Adjudicator declares `TARGET` **first**.
+2. The candidate set is **mechanical, not chosen**: every LIVE objection whose `distortion`
+   names that target.
+3. A required `excluded` array must account for **every** candidate not on the path, each
+   with one reason from a closed set: `NO_SHARED_VARIABLE` /
+   `DISTORTION_DOES_NOT_FOLLOW_FROM_ITS_OWN_LOCUS` / `REPAIR_LEAVES_COMPOSITE_UNCHANGED` /
+   `SUBSUMED_BY_PATH_MEMBER`.
+4. Force `composite_found=false` when the model itself files >~40% of candidates under
+   `DISTORTION_DOES_NOT_FOLLOW_FROM_ITS_OWN_LOCUS`.
+
+**Why this is adversary-independent** — and the reason it answers Constraint 1 where the
+rejected design did not: it measures a property of the **input**, via the model's own
+bookkeeping, rather than a property of the argument. A break-grafting null, an
+unrelated-protocol set, and a wholesale-fabricated objection all produce the same elevated
+incoherence signature; a real pool does not.
+
+Q2's independent top recommendation converges on the same spine — **minimal cut sets** from
+fault-tree analysis: a declared top event plus a two-directional leave-one-out table
+(NECESSITY: patching this hole alone dissolves the top event; INDIVIDUAL INSUFFICIENCY:
+this hole alone does not produce it), `composite_found=true` only if ≥2 ids survive both.
+Crucially **cut sets are AND-gates over a shared top event, not chains**, so the real
+composite's *fan-in* shape is native to the formalism rather than a violation of it. Ship
+with two riders: accrual eligibility (only LIVE + Demonstrated/Grounded may enter the path —
+this alone makes the observed pathological cell, 0 blocking dispositions yet
+`composite_found=true`, structurally impossible) and the ACH forced rival.
+
+### Mandatory false-negative patches (any design must carry these)
+
+| # | Defect | Patch |
+|---|---|---|
+| FN1 **HIGH** | `LOAD-BEARING` drop rule prunes real composites (sufficiency vs necessity) | Test **distinguishability, not dissolution**: drop only when a member's `degrades_to` paraphrases another's or the undegraded TARGET |
+| FN2 **HIGH** | `subtype` — the load-bearing shared variable — is a *constituent of the TARGET*, which R2 bans. Every genuine composite here routes through it. (Excluding one target token halved mechanical pass rate, 0.472→0.233) | Ban only the **target restated**; admit a **constituent** (moderator/stratum/scale) if the link says how error in it propagates into the target. Drop the `shared !== target` string check — any rewording defeats it |
+| FN3 MED | Identifiability objections cannot *act*: ~35% of `distortion` fields are estimand-only ("renders uninterpretable" — explicitly authorized by the schema), and these are the core of the must-find composite | Allow the acting side to quote `break`, with `follows_from` reversed; a break-sourced link may not be the path's only link |
+| FN4 MED | Chain encoding forces linearization on **fan-in** composites; unlucky ordering disconnects a real path | Validate **connectivity, not adjacency**: `links.length >= path.length-1`, every member in ≥1 link, undirected link graph connected |
+
+Plus two cheap false-positive riders: `from_quote.text` must be the **entire** `distortion`
+field (span selection is a free pass — 72% of distortions carry a quotable estimand clause
+true of any recipient), and `degrades_to` must **open by naming the repaired objection's own
+quoted locus**, forcing the grafted fix and its recipient into one clause where the
+incoherence becomes stateable (61% of `consequence` fields are standalone imperatives that
+read as sensible advice against any locus).
+
+### What this round bought
+
+The research did its job by **killing a plausible design before it cost a keyed run**. The
+rejected proposal is well-formed, well-argued, and would have failed the gate from *both*
+sides — and the specific reason (existential-over-the-pool) is not something inspection of
+the prompt would have surfaced; it took simulation against the real ledger. Q1's own
+self-critique independently predicted the real-side collapse, which is the effort allocation
+working: the constrained agent found the flaw in its own proposal, and the open-ended one
+quantified it.
+
+**Open and unresolved:** whether a 0.34 separation is achievable *at all* on this fixture.
+Q1's closing warning stands — if separation fails from the real side, "the honest read is
+that the real arm's composites are mostly convergence too, and the fixture cannot support a
+0.34 separation at any threshold." That is a live possibility and would mean the panel never
+produced genuine composites, only convergence. Resolving it needs the census design run
+against the leak-free ledger.
