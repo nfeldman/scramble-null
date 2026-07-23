@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from panel_analysis import canon as canon_mod
-from panel_analysis import records, stats, verify_access, verify_citation, verify_locus
+from panel_analysis import records, stats, swiss_gate, verify_access, verify_citation, verify_locus
 from panel_analysis.adjudicate import validate_adjudication
 
 GENERATOR_SEATS = ["P1", "P2", "P3", "P4", "P5", "P6"]
@@ -360,14 +360,20 @@ def main() -> int:
         nk, nn = composite_rate(null_cells)
         rlo, rhi = stats.wilson_ci(rk, rn)
         nlo, nhi = stats.wilson_ci(nk, nn)
-        p = stats.fisher_exact_2x2(rk, rn - rk, nk, nn - nk)
         print(f"  real objections      composite found {rk:>3}/{rn:<3} = {rk / rn:.2f}  ({rlo:.2f}, {rhi:.2f})")
         print(f"  scrambled objections composite found {nk:>3}/{nn:<3} = {nk / nn:.2f}  ({nlo:.2f}, {nhi:.2f})")
-        print(f"  Fisher exact two-sided p = {p:.4f}")
-        if p > 0.05:
-            print("\n  READ: the pass finds fatal paths in scrambled objections at a rate")
-            print("  indistinguishable from real ones. On this evidence it is a story")
-            print("  generator, and its composites carry no information about the design.")
+        # One criterion, one source of truth: the same gate swiss_gate_check.py enforces by
+        # exit code. A p-value alone would "pass" this section at single-digit n purely from
+        # lack of power, so the gate uses point estimates and reports p only as context.
+        verdict = swiss_gate.swiss_cheese_gate(rk, rn, nk, nn)
+        print(f"  Fisher exact two-sided p = {verdict.fisher_p:.4f}  (context; underpowered at single-digit n)")
+        print(f"  ACCEPTANCE GATE: {'PASS' if verdict.passed else 'FAIL'}  (swiss_gate_check.py exits {0 if verdict.passed else 1})")
+        if not verdict.passed:
+            for r in verdict.reasons:
+                print(f"    - {r}")
+            print("\n  READ: the composition pass does not survive its own null. Treat every")
+            print("  'aligned fatal path' verdict as uninformative until this gate passes on a")
+            print("  leak-free re-run — this is the definition-of-done for the #4 redesign.")
         else:
             print("\n  READ: the pass discriminates real alignment from grafted noise. Its")
             print("  composite findings survive their own control.")

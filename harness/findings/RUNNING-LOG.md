@@ -164,7 +164,8 @@ is part of the claim.
 - **#4 is confirmed, not open** — the fixable question is now a **design** one: the
   composition pass needs to be able to return `composite_found=false` on incoherent input
   (e.g. require the composite to name the specific objections it aligns and have those
-  survive a coherence check). That is a redesign, not a bug fix.
+  survive a coherence check). That is a redesign, not a bug fix. **A mechanical gate for it
+  now exists — see next entry.**
 - **Provider provenance is `None` even on the 6 fresh null cells** (not just copied rows):
   the `/generation` lookup is returning null for every cell in this environment. Fixable
   runner bug; needs a keyed call to debug the `/generation` response. Flagged for the next
@@ -177,3 +178,32 @@ is part of the claim.
   Anthropic-vs-OpenAI split remain under-sampled. Needs a clean full re-run (BYOK now set
   for anthropic/openai; google/deepseek unconfirmed).
 - **Contamination** (stale 10-rep cells) remains in `control-deleaded`.
+
+## 2026-07-22 (later) — built the acceptance gate BEFORE the redesign
+
+Rationale: the repo enforces the experiment's methodology in code (schemas, authority
+gate, null-model blind) but nothing enforces methodology for changes to the apparatus.
+The endpoint error above is what that gap costs. So before redesigning the composition
+pass, give the redesign a mechanical definition-of-done. **[Demonstrated]**
+
+- `panel_analysis/swiss_gate.py` — pure `swiss_cheese_gate(real_k, real_n, scrambled_k,
+  scrambled_n)`. PASS iff scrambled `composite_found` rate ≤ 0.34 (the pass rarely invents
+  a composite in grafted noise) AND real − scrambled separation ≥ 0.34 (it demonstrably
+  discriminates). Fisher p is reported for context only, **not** a criterion: at
+  single-digit n every test of proportions is underpowered, and a p>0.05 gate would "pass"
+  the current 6/6-vs-7/7 disaster purely from lack of power. Thresholds are named, tunable
+  constants, not buried magic.
+- `tests/test_swiss_gate.py` — 6 unit tests pin the classifier (stay green): the current
+  reality (7/7, 6/6) FAILs on both clauses; a working redesign (6/7, 1/6) PASSes; quiet
+  -but-undiscriminating and separated-but-over-ceiling both FAIL; no-null-distribution
+  never passes. Same split as the authority gate — pure logic tested apart from the runtime.
+- `swiss_gate_check.py` — reads a ledger, exit 0/1. **Red now**: on the leak-free ledger
+  it exits 1 with "scrambled rate 1.00 exceeds ceiling; separation +0.00." Green is the
+  definition-of-done for the #4 redesign.
+- `run_analysis.py` §8 now reads its PASS/FAIL from the same `swiss_cheese_gate` function,
+  so the human report and the machine gate cannot diverge (they previously used different
+  criteria — a p>0.05 READ vs. the point-estimate gate).
+
+Full analysis suite green (155 tests, incl. the 6 new). The gate is the first piece of
+enforced methodology for an apparatus change in this project; the #4 redesign is now
+defined by turning it green on a leak-free re-run, not by my say-so.
