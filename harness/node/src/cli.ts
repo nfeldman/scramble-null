@@ -249,9 +249,15 @@ async function runCell(
     base.tool_log = toolbox.log;
 
     // Provenance. Costs a call; without it a provider swap looks like sampling noise.
-    const gen = generationId ? await or.generation(generationId) : null;
+    const genResult = generationId
+      ? await or.generation(generationId)
+      : { info: null, error: 'completion returned no generation id' };
+    const gen = genResult.info;
     base.generation_id = generationId;
     base.provider_name = gen?.provider_name ?? null;
+    // Why provenance is missing, recorded on the row. Without it a systematic outage and
+    // ordinary flakiness are the same null, and diagnosing costs another paid run.
+    base.provenance_error = genResult.error;
     // Sum across the tool loop, not just the last call.
     base.cost_usd = cost || (usage?.['cost'] as number) || gen?.total_cost || null;
     base.native_prompt_tokens = gen?.native_tokens_prompt ?? usage?.['prompt_tokens'] ?? null;
@@ -543,7 +549,29 @@ async function main(): Promise<number> {
       .map((r) => `${r.model_family}@${(r as unknown as Record<string, unknown>)['provider_name']}`)
   );
   if (degradedProvenance) {
-    console.log(`\n  note: ${degradedProvenance} ok cell(s) have no provider provenance (lookup degraded); excluded from the drift check.`);
+    const okRows = ledger.all().filter((r) => r.ok);
+    const reasons = new Map<string, number>();
+    for (const r of okRows) {
+      const rec = r as unknown as Record<string, unknown>;
+      if (rec['provider_name']) continue;
+      const why = (rec['provenance_error'] as string) ?? 'unknown (row predates provenance_error)';
+      reasons.set(why, (reasons.get(why) ?? 0) + 1);
+    }
+    // 100% is an outage, not degradation, and the wording should not let it read as noise.
+    const systematic = degradedProvenance === okRows.length && okRows.length > 0;
+    console.log(
+      `\n  note: ${degradedProvenance}/${okRows.length} ok cell(s) have no provider provenance; excluded from the drift check.`
+    );
+    if (systematic) {
+      console.log(
+        `  !! EVERY ok cell lost provenance — that is a systematic lookup failure, not flakiness.\n` +
+          `     Provider drift is unmeasurable for this run: a silent provider/quantization swap\n` +
+          `     would be indistinguishable from sampling variance.`
+      );
+    }
+    for (const [why, n] of [...reasons].sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+      console.log(`     ${String(n).padStart(4)} x ${why}`);
+    }
   }
   const byModel = new Map<string, Set<string>>();
   for (const p of providers) {

@@ -84,6 +84,18 @@ export interface ChatResult {
   toolCalls?: ToolCallRaw[];
 }
 
+/**
+ * Provenance lookup outcome. `error` is non-null whenever `provider_name` did not land,
+ * and says WHY — unreachable endpoint, fatal HTTP, or a 200 that omitted the field.
+ * Losing provenance still degrades the row rather than losing a paid cell, but a silent
+ * null made a 100%-systematic failure look identical to occasional flakiness. It was
+ * systematic: 271/271 cells of the control run had a valid generation_id and no provider.
+ */
+export interface GenerationResult {
+  info: GenerationInfo | null;
+  error: string | null;
+}
+
 export interface GenerationInfo {
   provider_name?: string;
   model?: string;
@@ -253,23 +265,35 @@ export class OpenRouter {
    * completion can 404. Retry briefly. Returns null rather than throwing: losing
    * provenance should degrade the row, not lose the cell we already paid for.
    */
-  async generation(id: string, attempts = 4): Promise<GenerationInfo | null> {
+  async generation(id: string, attempts = 4): Promise<GenerationResult> {
+    let lastError = 'exhausted retries with no response body';
     for (let i = 0; i < attempts; i++) {
       try {
         const r = await this.request<{ data: GenerationInfo }>(
           `/generation?id=${encodeURIComponent(id)}`
         );
         if (r.data) {
-          return r.data;
+          // A 200 that simply omits provider_name is a DIFFERENT failure from an
+          // unreachable endpoint, and the two need different fixes. Say which.
+          if (!r.data.provider_name) {
+            return { info: r.data, error: 'lookup ok but response omitted provider_name' };
+          }
+          return { info: r.data, error: null };
         }
+        lastError = 'response had no data field';
       } catch (e) {
-        if (e instanceof OpenRouterError && e.fatal && e.status !== 404) {
-          return null;
+        if (e instanceof OpenRouterError) {
+          lastError = `HTTP ${e.status}: ${e.message}`.slice(0, 200);
+          if (e.fatal && e.status !== 404) {
+            return { info: null, error: lastError };
+          }
+        } else {
+          lastError = `${(e as Error).message}`.slice(0, 200);
         }
       }
       await new Promise((r) => setTimeout(r, 400 * Math.pow(2, i)));
     }
-    return null;
+    return { info: null, error: lastError };
   }
 }
 

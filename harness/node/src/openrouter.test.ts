@@ -120,18 +120,40 @@ describe('responses', () => {
     assert.equal(r.usage?.cost, 0.0042);
   });
 
-  it('generation() returns provenance', async () => {
+  it('generation() returns provenance, and no error when it lands', async () => {
     stub({ data: { provider_name: 'Anthropic', total_cost: 0.0042 } });
     const or = new OpenRouter('k');
     const g = await or.generation('gen-abc', 1);
-    assert.equal(g?.provider_name, 'Anthropic');
+    assert.equal(g.info?.provider_name, 'Anthropic');
+    assert.equal(g.error, null);
   });
 
-  it('generation() returns null rather than throwing when provenance is unavailable', async () => {
+  it('generation() degrades rather than throwing when provenance is unavailable', async () => {
     // Losing provenance should degrade the row, not lose a cell already paid for.
     stub({}, 500);
     const or = new OpenRouter('k');
-    assert.equal(await or.generation('gen-abc', 1), null);
+    const g = await or.generation('gen-abc', 1);
+    assert.equal(g.info, null);
+  });
+
+  // The control run lost provenance on 271/271 cells. A bare null made that systematic
+  // outage look like ordinary flakiness, and diagnosing it would cost another paid run.
+  // These pin that the reason survives to the caller.
+  it('generation() reports WHY provenance was lost on a transport failure', async () => {
+    stub({}, 500);
+    const or = new OpenRouter('k');
+    const g = await or.generation('gen-abc', 1);
+    assert.ok(g.error, 'a failed lookup must carry a reason');
+    assert.match(g.error, /500/);
+  });
+
+  it('generation() distinguishes a 200 that omits provider_name from an unreachable endpoint', async () => {
+    // Different root cause, different fix: the lookup worked, the field was absent.
+    stub({ data: { total_cost: 0.0042 } });
+    const or = new OpenRouter('k');
+    const g = await or.generation('gen-abc', 1);
+    assert.equal(g.info?.provider_name, undefined);
+    assert.match(g.error ?? '', /omitted provider_name/);
   });
 });
 
