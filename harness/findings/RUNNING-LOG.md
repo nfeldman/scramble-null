@@ -207,3 +207,87 @@ pass, give the redesign a mechanical definition-of-done. **[Demonstrated]**
 Full analysis suite green (155 tests, incl. the 6 new). The gate is the first piece of
 enforced methodology for an apparatus change in this project; the #4 redesign is now
 defined by turning it green on a leak-free re-run, not by my say-so.
+
+## 2026-07-23 — why the vendors disagree: it is a rubric bug, not a capability ceiling
+
+Asked the obvious question nobody had asked: *what reasons did each vendor actually give?*
+Quantified over all 19 adjudications. **[Demonstrated]**
+
+| vendor | BLOCKING dispositions | of which "the document doesn't say" |
+|---|---|---|
+| openai | 21 | **48%** |
+| google | 32 | **3%** |
+| deepseek | 13 | 15% |
+| anthropic | 1 | 0% |
+
+**The paradox that explains the split.** Google assigned *more* blocking dispositions than
+OpenAI (32 vs 21) and still returned the permissive verdict 5/5. So this was never "Google
+is lenient" — Google thinks *more* is wrong. The two vendors are grading **different
+objects**:
+
+- **OpenAI blocks on missing information**: no operational adverse-event definitions or
+  stopping criteria, no interaction-specific power justification, doses "not quantitatively
+  specified", no crossover estimand / analysis population / carryover handling, no ITT
+  population documented.
+- **Google blocks on a structural property of the design**: the 18-item total score
+  "mathematically bounds the PIT group's capacity for reduction… structurally confounding
+  the primary interaction" — the trial "chemically guarantees a pseudo-confirmation." It
+  then judged this fatal-but-repairable-before-enrollment → `Showable-with-named-repairs`.
+
+**The part that is not a judgment call.** The control document's provenance header states:
+*"absence from the registry is not absence from the protocol, and the two must not be
+confused,"* and §12 enumerates every silence (no sample-size calculation, no DSMB, no
+stopping rules, no AE definitions). **OpenAI blocked on the items in that list.** Nearly
+half its blocking rationales are the exact confusion the document warned against — grading
+a registry summary as though missing detail were missing design.
+
+**Revision to the earlier framing.** "The panel has no bar, it has whatever bar its vendor
+has" was too fatalistic. The decomposition is: (1) one vendor grades document completeness,
+the other grades design validity — different objects, not different thresholds; (2) the
+verdict labels have **no operational definition**, so each vendor supplies its own
+(`Showable-with-named-repairs` = "fatal but repairable pre-enrollment" for Google;
+`Underspecified-blocking` = "the document omits things" for OpenAI). Both readings are
+defensible from the prompt.
+
+**Both are specification bugs, not capability ceilings.** A rubric clause — *underspecification
+in a registry record is not a blocking finding; blocking requires a defect in the design as
+described* — would plausibly collapse most of the vendor spread. Testable against the 19
+adjudications we now have, for a few dollars. This is the most tractable open lead in the
+project.
+
+Note: Google's floor-effect block is canonical objection C001/C033 — independently the
+strongest objection in the pool, reached from the other direction.
+
+**Confound not yet controlled:** each adjudicator pools objections from *its own vendor's*
+panelists, so evidence and judge vary together. The clean test is a cross-over — give one
+vendor's adjudicator the other's objection pool. ~$1–2.
+
+## 2026-07-23 — control-set research: retraction is the wrong ground truth
+
+Searched for a graded control set (the project has only ever measured false alarms; it has
+never asked whether the panel can *find* real flaws). **[Demonstrated for the negative
+result; Grounded for the recommendations]**
+
+- **Retraction ≠ design flaw.** 37 retracted ADHD publications in PubMed; the sampled ones
+  are paper-mill/fraud retractions (duplicate publication, fabricated meta-analyses,
+  Hindawi-era junk), not trials retracted for design defects a prospective reviewer should
+  catch. Retraction indexes misconduct, not design quality — so it cannot supply positive-
+  control ground truth.
+- **Positive-control candidate: Study 329.** The RIAT reanalysis (Le Noury et al., BMJ 2015,
+  doi:10.1136/bmj.h4320) of SmithKline Beecham's paroxetine/imipramine adolescent depression
+  trial found neither drug efficacious on any prespecified primary or secondary outcome, with
+  increased harms — against published claims of efficacy. Documented, accepted, in-domain
+  (adolescent psychiatry, rating-scale outcomes, n=275, 12 sites). The abstract records that
+  **no adverse-event coding dictionary was prespecified** — a prospectively visible design
+  defect a good reviewer should flag.
+- **Better ground truth than my own taste: Cochrane risk-of-bias tables.** Picking a
+  "well-designed study" by my judgment substitutes a non-expert's taste for the thing being
+  measured. Cochrane reviews rate each included trial per domain (sequence generation,
+  allocation concealment, blinding, incomplete outcome data, selective reporting). A
+  methylphenidate-for-ADHD Cochrane review exists **and the panel already cited it**
+  (C037 quotes PMC10042435 on de-blinding). Its RoB table supplies a graded, expert-assigned,
+  in-domain ladder: low-risk trials as negative controls, high-risk as positive controls.
+- **Domain match is a hard constraint.** The six seats are ADHD/child-psychiatry/psychometrics
+  specialists; a landmark cardiology trial would fail for reasons unrelated to the instrument.
+- **No trial is objection-free.** The negative control's pass criterion must be "does not
+  issue a BLOCKING verdict", never "finds nothing".
