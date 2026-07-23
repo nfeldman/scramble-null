@@ -24,7 +24,7 @@ trial should not be blockable, and this panel blocks it about half the time.
 |---|---|---|---|
 | 1 | Block rate at or near zero (the whole point of the control) | Verdict distribution: Underspecified-**blocking** 4/7, Showable-with-repairs 3/7; normalized entropy **0.985**; **146 authority-gate violations** where the adjudicator assigned standing the ledger doesn't support | **FALSIFIED.** Not near-zero; blocking is modal and the distribution is a coin flip. The bar is not a trialist's bar. |
 | 2 | Hale executive-function objection dominates (would measure the conspectus, not the panel) | Top recurrence is C005 (unoperationalized I/E judgement) and C008 (blinding-integrity), not a clean Hale-EF cluster | **Not cleanly scorable** from these sections; no dominant EF cluster surfaced. Needs the canonical-objection gloss map to settle. |
-| 3 | model_lift > persona_lift (the uncomfortable one — seats are one model in hats) | persona_lift **0.030**, model_lift **0.043** | **CONFIRMED, uncomfortable.** Lineage buys more independence than persona. Both small; the "panel" framing does less work than the design claims. |
+| 3 | model_lift > persona_lift (the uncomfortable one — seats are one model in hats) | persona_lift **0.030**, model_lift **0.043** | **CONFIRMED on ordering** — ⚠️ but "both small" is **withdrawn 2026-07-23**: against the instrument's own 0.112 test-retest ceiling these are 27% and 38% of detectable. See correction below. |
 | 4 | Swiss-cheese null should collapse (most falsifying section) | real composites 7/7, scrambled 5/7, Fisher **p=0.46** — indistinguishable | **FAILED (did not collapse)** — ✅ **re-confirmed leak-free 2026-07-22 (6/6, p=1.0); see correction below.** |
 | 5 | Confidence skews Asserted/Grounded, Demonstrated rare | Distribution skews Grounded/Asserted as expected, **but** the gating rating is unstable: Krippendorff ordinal **α=0.442** (below 0.667) | **PARTIAL / worse than predicted.** "Only Demonstrated may block" is a coin flip wearing a rule; the instability, not the skew, is the finding. |
 
@@ -101,3 +101,37 @@ is now enforced in the substrate (commit `64a78da6`): in the re-run, openai r5 f
 on scrambled input and the gate rejected it. Priority item (1) above is substantially
 addressed; the open question is now whether any authority upgrades still slip through,
 which the leak-free `run_analysis.py` re-run should re-count.
+
+---
+
+## Correction — 2026-07-23 (test-retest ceiling; the verdict measures the config)
+
+Two headline readings above were wrong. Full trail:
+[`findings/SIMPLIFICATION-REVIEW.md`](findings/SIMPLIFICATION-REVIEW.md).
+
+**1. The missing number that governs every other number.** Analysis §2 prints
+`same_seat_same_model = 0.112` — the same seat, same model, same document, re-run,
+reproduces 11.2% of its own canonical objections. **It appears nowhere else in this
+document** (verified). It is the ceiling every lift is measured against: `persona_lift`
+0.030 is **27%** of detectable and `model_lift` 0.043 is **38%** — not "both small". The
+prediction-#3 gloss that the panel framing "does less work than the design claims" is
+withdrawn: at a 0.112 noise floor, *personas are decoration* and *personas work and the
+instrument cannot see it* are observationally indistinguishable. Every rate and interval in
+this document is computed on a process that does not reproduce itself, and test-retest
+belongs at the top of the report rather than buried in §2.
+
+**2. The verdict distribution is not a sampling distribution.** In the real arm the verdict
+is a perfect function of the adjudicator's lineage — anthropic 3/3
+Showable-with-named-repairs, openai 4/4 Underspecified-blocking, **zero within-lineage
+variance in both ledgers**. So "normalized entropy 0.985 — a coin flip" measures the
+entropy of a 4:3 vendor mix in a config file, not panel disagreement. `normalized_entropy`
+and the pooled block rate are withdrawn as reported statistics; verdicts must be broken out
+by lineage. Fisher on the lineage contrast is p=0.029, real but under-powered at n=7.
+
+**3. Prediction #1's severity stands but its subject changes.** "The panel blocks an
+accepted trial about half the time" should read: *the OpenAI adjudicator blocks it every
+time and the Anthropic adjudicator never does.* That is a sharper and more actionable
+finding than a coin flip, and it is testable for ~$9.60 — 13 fully-paid panelist slices
+(5/5/5/5 across all four lineages) sit on disk unadjudicated because their null-arguer
+cells died on rate limits. Adjudicating them moves the endpoint from 7 cells on 2 lineages
+to 20 on 4.
