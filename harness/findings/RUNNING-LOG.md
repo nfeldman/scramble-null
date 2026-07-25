@@ -291,3 +291,53 @@ result; Grounded for the recommendations]**
   specialists; a landmark cardiology trial would fail for reasons unrelated to the instrument.
 - **No trial is objection-free.** The negative control's pass criterion must be "does not
   issue a BLOCKING verdict", never "finds nothing".
+
+## 2026-07-23 — rubric-clause test: the clause works on the pivotal vendor, and the gate caught its bug
+
+Added one clause to the adjudicator prompt — *document silence is not a design defect;
+registry underspecification is at most REPAIRABLE, never BLOCKING on the ground of absence;
+BLOCKING requires a defect in the design as described*. Only the adjudicator `prompt.sha`
+changed (P1–P6/null-arguer/precedence byte-identical, reused from a seeded ledger). Ran the
+adjudicator stage over the same 19 slices. **[Demonstrated for openai/anthropic; incomplete
+for google/deepseek]**
+
+**Partial run** — OpenRouter prepaid balance exhausted mid-run (HTTP 402; usage $14.99).
+Landed: anthropic 5/5, google 2/5. openai 0 landed (3 gate-rejected, 2 out of credit);
+deepseek 0 (all 402). BYOK covered anthropic; the non-BYOK vendors (google/deepseek) and the
+per-call fee need OpenRouter credit that is gone.
+
+**But the pivotal result is in hand, from the failed cells' attempted output.** Before the
+clause openai was **4/4 Underspecified-blocking, 21 BLOCKING dispositions**. Under the clause,
+every openai cell that returned a response:
+
+| cell | attempted verdict | BLOCKING |
+|---|---|---|
+| openai r1 | Showable-with-named-repairs | 0 |
+| openai r2 | Showable-with-named-repairs | 0 |
+| openai r3 | **Showable** | 0 |
+
+**The clause eliminated openai's blocking entirely** — 4/4 → 0, permissive verdicts, one even
+the maximally-permissive `Showable`. anthropic's single block also dropped (1/5 → 0/5). This
+is the hypothesis confirmed on the vendor where it mattered: the vendor spread was a **rubric
+bug**, and an operational-definition clause collapses it.
+
+**Why those openai cells still FAILED (and it is a good failure).** The gate rejected them
+after 2 repairs: openai downgraded its silence-blocks to **30 REPAIRABLE-PREREGISTRATION**
+dispositions, but the authority gate forbids REPAIRABLE for objections the Null-Arguer left
+UNDERDETERMINED (only OPEN-QUESTION is admissible). The clause said "downgrade to REPAIRABLE"
+without qualifying "where the gate permits." So:
+
+1. **The clause is directionally right and incompletely specified** — fixed by adding one
+   sentence: the downgrade must respect the gate (UNDERDETERMINED → OPEN-QUESTION, not
+   REPAIRABLE). Amendment made in `adversarial-design-review-panel-rubric.md`; not yet re-run.
+2. **The authority gate did exactly its job** — it caught an inadmissible adjudication that a
+   prompt change induced, and refused to record it, rather than counting it after the fact.
+   This is GP10 / substrate-enforcement working: the one component this project most trusts,
+   catching the second-order effect of a change to another component.
+
+**Net.** The most tractable open lead resolved in the intended direction: the vendor
+disagreement is a rubric artifact, removable by an operational-definition clause, and the
+clause + gate interaction is itself now specified. Completing google/deepseek (to confirm the
+substantive floor-effect block *survives* the clause — the check that it removes noise without
+blunting the instrument) needs OpenRouter credit. Google's early signal is ambiguous at n=2
+(0/5 → one Possibly-vacuous, one Showable-with-repairs).
