@@ -100,9 +100,15 @@ def admissible_verdicts(
     interaction is already estimated or unidentifiable as designed, no panel
     eloquence downstream can make the trial showable.
 
-    `composite_found` is the Swiss-cheese pass. The document says an aligned composite
-    is itself Blocking even where each hole alone is only Grounded — the one place
-    where Grounded objections can compose past their individual cap.
+    `composite_found` is accepted but NO LONGER gates the verdict, deliberately. The
+    Swiss-cheese pass still reports it as an observation, but on the negative control it
+    returned composite_found=true on 100% of DELIBERATELY-INCOHERENT objection sets
+    (real 7/7, scrambled 6/6, Fisher p=1.0) — one cell manufactured a fatal composite
+    from zero blocking dispositions. An aligned-composite claim therefore carries no
+    information about the design and must not manufacture standing. Severed here so a
+    broken pass cannot produce a blocking verdict; the parameter is retained so a
+    redesigned pass that earns green on swiss_gate_check.py can be re-wired in one line.
+    See findings/SIMPLIFICATION-REVIEW.md.
     """
     if precedence in (Precedence.LIKELY_SETTLED, Precedence.LIKELY_UNIDENTIFIABLE):
         return {Verdict.POSSIBLY_VACUOUS}
@@ -112,7 +118,7 @@ def admissible_verdicts(
         # probe returns 'open and identifiable'."
         return {Verdict.POSSIBLY_VACUOUS, Verdict.UNDERSPECIFIED_BLOCKING}
 
-    blocking = Disposition.BLOCKING in dispositions or composite_found
+    blocking = Disposition.BLOCKING in dispositions  # composite_found deliberately excluded (see docstring)
     repairable = Disposition.REPAIRABLE in dispositions
 
     if blocking:

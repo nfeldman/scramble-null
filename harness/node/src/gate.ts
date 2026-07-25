@@ -77,7 +77,13 @@ export function admissibleVerdicts(
   if (precedence === 'OPEN-BUT-CONTESTED-IDENTIFIABILITY') {
     return new Set<Verdict>(['Possibly-vacuous', 'Underspecified-blocking']);
   }
-  const blocking = dispositions.includes('BLOCKING') || compositeFound;
+  // composite_found is accepted but deliberately NOT part of the blocking decision: on the
+  // negative control the Swiss-cheese pass returned true on 100% of incoherent objection
+  // sets (Fisher p=1.0), so it must not manufacture standing. Retained in the signature so
+  // a redesigned pass that passes swiss_gate_check.py can be re-wired in one line. Mirrors
+  // adjudicate.py; see findings/SIMPLIFICATION-REVIEW.md.
+  void compositeFound;
+  const blocking = dispositions.includes('BLOCKING');
   const repairable = dispositions.includes('REPAIRABLE-PREREGISTRATION');
   if (blocking) {
     return new Set<Verdict>(['Underspecified-blocking', 'Possibly-vacuous', 'Showable-with-named-repairs']);

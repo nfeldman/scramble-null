@@ -81,14 +81,16 @@ class TestVerdictGate(unittest.TestCase):
         v = admissible_verdicts([Disposition.BLOCKING], Precedence.OPEN_AND_IDENTIFIABLE)
         self.assertNotIn(Verdict.SHOWABLE, v)
 
-    def test_swiss_cheese_composite_blocks_without_any_blocking_objection(self):
-        """The one place Grounded holes compose past their individual cap."""
+    def test_swiss_cheese_composite_does_NOT_block(self):
+        """composite_found is severed from the verdict: the negative control showed the
+        Swiss-cheese pass fires on 100% of incoherent input, so it must not manufacture
+        standing. A composite with no BLOCKING disposition stays Showable."""
         clean = admissible_verdicts([Disposition.MONITORABLE], Precedence.OPEN_AND_IDENTIFIABLE)
         composed = admissible_verdicts(
             [Disposition.MONITORABLE], Precedence.OPEN_AND_IDENTIFIABLE, composite_found=True
         )
         self.assertEqual(clean, {Verdict.SHOWABLE})
-        self.assertNotIn(Verdict.SHOWABLE, composed)
+        self.assertEqual(composed, clean)  # composite_found makes no difference now
 
 
 class TestValidateAdjudication(unittest.TestCase):

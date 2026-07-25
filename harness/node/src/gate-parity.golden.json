@@ -104,9 +104,7 @@
       "precedence": "OPEN-AND-IDENTIFIABLE",
       "composite_found": true,
       "allowed": [
-        "Possibly-vacuous",
-        "Showable-with-named-repairs",
-        "Underspecified-blocking"
+        "Showable"
       ]
     },
     {
@@ -176,9 +174,7 @@
       "precedence": "OPEN-AND-IDENTIFIABLE",
       "composite_found": true,
       "allowed": [
-        "Possibly-vacuous",
-        "Showable-with-named-repairs",
-        "Underspecified-blocking"
+        "Showable"
       ]
     },
     {
@@ -260,9 +256,7 @@
       "precedence": "OPEN-AND-IDENTIFIABLE",
       "composite_found": true,
       "allowed": [
-        "Possibly-vacuous",
-        "Showable-with-named-repairs",
-        "Underspecified-blocking"
+        "Showable"
       ]
     },
     {
@@ -344,9 +338,7 @@
       "precedence": "OPEN-AND-IDENTIFIABLE",
       "composite_found": true,
       "allowed": [
-        "Possibly-vacuous",
-        "Showable-with-named-repairs",
-        "Underspecified-blocking"
+        "Showable-with-named-repairs"
       ]
     },
     {
