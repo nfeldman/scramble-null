@@ -447,3 +447,30 @@ again — the prompt instruction does not reliably control; the substrate gate d
 costs openai's landing rate. Landing those cells needs the gate to *auto-repair* an
 inadmissible disposition (downgrade it) instead of failing the cell, which is a separate
 design change, not a wording fix.
+
+## 2026-07-23 — gate auto-repair: lands standing-violation cells, keeps failing fabrications
+
+Made the authority gate auto-repair instead of failing the cell (commit `f0cd33ca`).
+`repairAdjudication` runs as a last resort after the model's re-prompt attempts fail:
+caps each over-claimed disposition to the highest-standing admissible value, restores any
+survived objection the adjudicator dropped as OPEN-QUESTION, drops weak prereg fixes, and
+re-caps the verdict. Every coercion is recorded in `gate_repairs`; `raw_text` is preserved.
+
+**Diagnosis correction.** Last turn I said openai's AuthorityViolations were disposition
+over-claims. Replaying the actual failed cells showed the opposite dominant mode: openai
+**dropped survived objections** ("missing from the live ledger"). repair handles both.
+
+**Boundary, held on purpose.** repair fixes *standing* (over-claim, silent drop), not
+*referential integrity*. Offline replay of the 10 real AuthorityViolation cells: **7 land**
+(standing repaired), **3 correctly still fail** — hallucinated objection id, an objection
+the Null-Arguer never dispositioned, a prereg fix citing a nonexistent objection. A model
+inventing ids is a real failure the gate should keep surfacing. **[Demonstrated]**
+
+**Confirmed live.** Retried the 4 failed control-revalidate cells (content_key unchanged —
+only failures retry, $2.31). openai landing **1/5 → 3/5**, total **18/20**. `openai r4`
+landed carrying `gate_repairs={restored_objection: 3}` — the missing-objection mode,
+repaired and auditable. The 2 still failing hallucinated ids on their fresh samples,
+consistent with the boundary. **[Demonstrated]**
+
+Runner-side only (cli.ts write point + gate.ts); the admissibleDispositions/admissibleVerdicts
+parity surface is untouched, so the Python↔TS golden is unchanged. 57 TS tests (+6).
