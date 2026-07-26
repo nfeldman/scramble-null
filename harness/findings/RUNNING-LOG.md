@@ -411,3 +411,39 @@ to — a contested objection list for a human trialist — now has a concrete co
 **Caveats:** small n (3–5/lineage); openai 2/5 still AuthorityViolation (gate-compat fix
 partial); google's Possibly-vacuous may be an over-call. None of these touch the core
 result: the silence artifact is removed and the substantive signal is preserved.
+
+## 2026-07-23 — revalidation: the generalized (§-free) clause reproduces the result; §12 was not load-bearing
+
+Promoting the clause into the de-leaded arm forced dropping its "§12" pointer (the arm's
+no-section-pointer invariant), and I then unified it as one general clause in the leaded
+source flowing to both arms. That is a wording change from the validated §12 version, so I
+re-ran the negative control under the general clause. 16/20 landed, ~$4. **[Demonstrated]**
+
+| lineage | pre-clause | §12 clause (rubric) | **general clause (this run)** |
+|---|---|---|---|
+| openai | 4/4 | 0/3 | **0/1** (3 AuthorityViolation-failed) |
+| anthropic | 1/5 | 0/5 | **0/5** |
+| deepseek | 3/5 | 0/4 | **0/5** |
+| google | 0/5 | 4/5 | **4/5** (Possibly-vacuous) |
+| pooled | 8/19 | 4/17 | **4/16** |
+
+**The general clause reproduces the §12 version.** Same structure: silence-blocking
+eliminated (anthropic/deepseek/openai → 0), the substantive floor-effect objection
+preserved in every lineage (google BLOCKING 16 + REPAIRABLE 3; anthropic REPAIRABLE 22;
+deepseek REPAIRABLE 11 + BLOCKING 7; openai kept it OPEN-QUESTION), and google alone
+escalates the floor effect to `Possibly-vacuous`. Pooled 4/16 ≈ 4/17.
+
+**So the "§12" pointer was NOT load-bearing** — the concern I raised when the invariant
+forced me to drop it is answered. The *principle* (unstated → at most REPAIRABLE; BLOCKING
+needs a defect as described) carries the effect; the section pointer added nothing. The
+promoted/unified clause is validated-equivalent to the tested one, and the leaded arm now
+carries the same clause.
+
+**Remaining wart (pre-existing, not caused by the clause):** openai still throws
+`AuthorityViolation` — 4/5 cells this run (only 1 landed). The clause tells the model to
+downgrade silence-blocks respecting the gate, but openai does not fully comply, and the
+runtime gate rejects the result rather than record it. This is the project's own thesis
+again — the prompt instruction does not reliably control; the substrate gate does — but it
+costs openai's landing rate. Landing those cells needs the gate to *auto-repair* an
+inadmissible disposition (downgrade it) instead of failing the cell, which is a separate
+design change, not a wording fix.
