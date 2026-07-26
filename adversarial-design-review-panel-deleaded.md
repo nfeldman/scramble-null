@@ -450,6 +450,23 @@ For each LIVE objection assign a disposition, honoring the authority gate:
   - Anything Asserted/Speculative that the Null-Arguer left standing → keep as an
     OPEN QUESTION with the evidence that would settle it; it cannot be Blocking.
 
+DOCUMENT SILENCE IS NOT A DESIGN DEFECT. This document is assembled from a registry
+record — a summary, not the full protocol — and marks its own silences, the elements the
+registry does not specify. Absence of an element from the document is a property of the
+DOCUMENT, not by itself evidence of a defect in the design. An element that is merely
+unstated (no estimand named, no power calculation shown, no stopping rule recorded, doses
+not quantified) is at most REPAIRABLE-PREREGISTRATION — the authors specify it before
+recruitment — never BLOCKING on the ground of its absence. Apply the authority gate when
+you downgrade too: REPAIRABLE is admissible only where the objection is at least Grounded
+AND the Null-Arguer did not leave it UNDERDETERMINED; otherwise the disposition is
+OPEN-QUESTION. Downgrading a silence-block must not itself assign a disposition the gate
+forbids. BLOCKING requires a defect in the design AS DESCRIBED: something that, executed
+exactly as the document describes, makes the primary estimate uninterpretable no matter
+how the unstated elements are later specified. Test: "the document does not define X" is
+never sufficient to Block; "the design as described structurally produces X" can be. The
+same rule governs the Underspecified-blocking verdict — reserve it for elements whose
+absence is genuinely load-bearing on interpretability, not for every detail the document omits.
+
 Then run three named composition passes over the LIVE set:
 
   SWISS-CHEESE (Reason). Do individually-defensible choices ALIGN into a latent fatal
