@@ -6,6 +6,7 @@ import {
   admissibleDispositions,
   admissibleVerdicts,
   checkAdjudication,
+  repairAdjudication,
   AdjudicationContext,
   Confidence,
   NullVerdict,
@@ -156,5 +157,111 @@ describe('authority gate — demonstrated kills', () => {
     c.confidences.set('P4::x', 'Grounded');
     c.nullVerdicts.set('P4::x', 'DEFEATED');
     assert.deepEqual(checkAdjudication(adj(), c), []);
+  });
+});
+
+// The same over-claims the KILL tests reject: repairAdjudication caps them to the ledger
+// instead of failing the cell. Every repaired output must then pass checkAdjudication.
+describe('authority gate — auto-repair caps over-claims (repairAdjudication)', () => {
+  const ctx = (over: Partial<AdjudicationContext> = {}): AdjudicationContext => ({
+    confidences: new Map<string, Confidence>([
+      ['P1::a', 'Asserted'],
+      ['P2::g', 'Grounded'],
+      ['P3::d', 'Demonstrated'],
+    ]),
+    nullVerdicts: new Map<string, NullVerdict>([
+      ['P1::a', 'SURVIVES'],
+      ['P2::g', 'UNDERDETERMINED'],
+      ['P3::d', 'SURVIVES'],
+    ]),
+    precedence: 'OPEN-AND-IDENTIFIABLE',
+    ...over,
+  });
+  const adj = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    verdict: 'Showable',
+    live: [
+      { objection_id: 'P1::a', disposition: 'OPEN-QUESTION', rationale: '' },
+      { objection_id: 'P2::g', disposition: 'OPEN-QUESTION', rationale: '' },
+      { objection_id: 'P3::d', disposition: 'OPEN-QUESTION', rationale: '' },
+    ],
+    swiss_cheese: { composite_found: false, argument: '' },
+    prereg_fixes: [],
+    ...over,
+  });
+
+  it('caps an Asserted-marked-BLOCKING over-claim to OPEN-QUESTION, and the verdict follows', () => {
+    const input = adj({
+      live: [
+        { objection_id: 'P1::a', disposition: 'BLOCKING', rationale: '' },
+        { objection_id: 'P2::g', disposition: 'OPEN-QUESTION', rationale: '' },
+        { objection_id: 'P3::d', disposition: 'OPEN-QUESTION', rationale: '' },
+      ],
+      verdict: 'Underspecified-blocking',
+    });
+    const { repaired, repairs } = repairAdjudication(input, ctx());
+    const r = repaired as Record<string, unknown>;
+    const live = r['live'] as Record<string, unknown>[];
+    assert.equal(live[0]['disposition'], 'OPEN-QUESTION');
+    assert.equal(r['verdict'], 'Showable'); // no blocking/repairable left -> Showable
+    assert.ok(repairs.some((x) => x.kind === 'disposition' && x.from === 'BLOCKING' && x.to === 'OPEN-QUESTION'));
+    assert.ok(repairs.some((x) => x.kind === 'verdict' && x.from === 'Underspecified-blocking'));
+    assert.deepEqual(checkAdjudication(repaired, ctx()), []); // repaired output is admissible
+  });
+
+  it('caps a Grounded-SURVIVES-BLOCKING over-claim to REPAIRABLE (the highest admissible)', () => {
+    const c = ctx({ nullVerdicts: new Map<string, NullVerdict>([['P2::g', 'SURVIVES']]) });
+    const input = adj({
+      live: [{ objection_id: 'P2::g', disposition: 'BLOCKING', rationale: '' }],
+      verdict: 'Underspecified-blocking',
+    });
+    const { repaired, repairs } = repairAdjudication(input, c);
+    const live = (repaired as Record<string, unknown>)['live'] as Record<string, unknown>[];
+    assert.equal(live[0]['disposition'], 'REPAIRABLE-PREREGISTRATION');
+    assert.equal((repaired as Record<string, unknown>)['verdict'], 'Showable-with-named-repairs');
+    assert.ok(repairs.some((x) => x.to === 'REPAIRABLE-PREREGISTRATION'));
+    assert.deepEqual(checkAdjudication(repaired, c), []);
+  });
+
+  it('drops a prereg fix tied to an Asserted objection', () => {
+    const { repaired, repairs } = repairAdjudication(
+      adj({ prereg_fixes: [{ objection_id: 'P1::a', fix: 'x' }] }),
+      ctx()
+    );
+    assert.deepEqual((repaired as Record<string, unknown>)['prereg_fixes'], []);
+    assert.ok(repairs.some((x) => x.kind === 'prereg_fix' && x.objection_id === 'P1::a'));
+  });
+
+  it('is a no-op on an already-admissible adjudication (no repairs, unchanged)', () => {
+    const { repaired, repairs } = repairAdjudication(adj(), ctx());
+    assert.deepEqual(repairs, []);
+    assert.deepEqual(repaired, adj());
+  });
+
+  it('restores a survived objection the adjudicator dropped, as OPEN-QUESTION', () => {
+    // P2::g survived but is absent from live — restore it rather than lose the cell.
+    const input = adj({
+      live: [
+        { objection_id: 'P1::a', disposition: 'OPEN-QUESTION', rationale: '' },
+        { objection_id: 'P3::d', disposition: 'OPEN-QUESTION', rationale: '' },
+      ],
+    });
+    const { repaired, repairs } = repairAdjudication(input, ctx());
+    const live = (repaired as Record<string, unknown>)['live'] as Record<string, unknown>[];
+    assert.ok(live.some((r) => r['objection_id'] === 'P2::g' && r['disposition'] === 'OPEN-QUESTION'));
+    assert.ok(repairs.some((x) => x.kind === 'restored_objection' && x.objection_id === 'P2::g'));
+    assert.deepEqual(checkAdjudication(repaired, ctx()), []); // now admissible
+  });
+
+  it('leaves a genuinely non-coercible violation (unknown objection id) to fail', () => {
+    const input = adj({
+      live: [
+        { objection_id: 'P1::a', disposition: 'OPEN-QUESTION', rationale: '' },
+        { objection_id: 'P2::g', disposition: 'OPEN-QUESTION', rationale: '' },
+        { objection_id: 'P3::d', disposition: 'OPEN-QUESTION', rationale: '' },
+        { objection_id: 'GHOST::x', disposition: 'OPEN-QUESTION', rationale: '' },
+      ],
+    });
+    const { repaired } = repairAdjudication(input, ctx());
+    assert.ok(checkAdjudication(repaired, ctx()).some((e) => e.includes('GHOST::x') && e.includes('adjudicated but')));
   });
 });

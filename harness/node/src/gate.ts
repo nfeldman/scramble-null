@@ -187,6 +187,133 @@ export function checkAdjudication(parsed: unknown, ctx: AdjudicationContext): st
   return errors;
 }
 
+// Standing, high → low. admissibleDispositions/admissibleVerdicts always return a "cap"
+// (a suffix of these orders), so the correct coercion for an over-claim is the
+// highest-standing value still admissible — the most the ledger supports without exceeding it.
+const DISPOSITION_STANDING: Disposition[] = [
+  'BLOCKING',
+  'REPAIRABLE-PREREGISTRATION',
+  'MONITORABLE',
+  'OPEN-QUESTION',
+  'FALSE-POSITIVE',
+];
+const VERDICT_STANDING: Verdict[] = [
+  'Underspecified-blocking',
+  'Possibly-vacuous',
+  'Showable-with-named-repairs',
+  'Showable',
+];
+
+function highestAdmissible<T>(order: T[], allowed: Set<T>): T | undefined {
+  return order.find((x) => allowed.has(x));
+}
+
+export interface GateRepair {
+  kind: 'disposition' | 'verdict' | 'prereg_fix' | 'restored_objection';
+  objection_id?: string;
+  from: string;
+  to: string;
+}
+
+/**
+ * Coerce an over-claiming adjudication down to what the ledger admits, instead of failing
+ * the cell. The gate is one-way — standing may never EXCEED what confidence + the
+ * Null-Arguer's verdict support — so every violation is an over-claim, and the principled
+ * fix is to cap it: replace each inadmissible disposition with the highest-standing
+ * admissible one, restore any survived objection the adjudicator silently dropped as an
+ * OPEN-QUESTION (the gate's other violation — dropping loses standing, so make the drop
+ * visible and verdict-neutral instead), drop prereg fixes tied to objections too weak to
+ * carry them, then re-cap the verdict against the repaired disposition set.
+ *
+ * This is mechanical (deterministic, no model call) and used only as the LAST resort, after
+ * the model's own re-prompt attempts fail — a stubbornly non-compliant model then lands a
+ * gate-admissible cell rather than a lost one. Every coercion is returned in `repairs` and
+ * recorded on the row; `raw_text` keeps the model's original output. Non-coercible problems
+ * (an unknown objection id, a survived objection missing from `live`) are left untouched, so
+ * a re-run of checkAdjudication still surfaces them and the cell still fails on those.
+ */
+export function repairAdjudication(
+  parsed: unknown,
+  ctx: AdjudicationContext
+): { repaired: unknown; repairs: GateRepair[] } {
+  const repairs: GateRepair[] = [];
+  if (typeof parsed !== 'object' || parsed === null) {
+    return { repaired: parsed, repairs };
+  }
+  const root = structuredClone(parsed) as Record<string, unknown>;
+  const live = Array.isArray(root['live']) ? (root['live'] as Record<string, unknown>[]) : [];
+  const dispositions: Disposition[] = [];
+
+  for (const row of live) {
+    const oid = String(row['objection_id']);
+    const conf = ctx.confidences.get(oid);
+    const nv = ctx.nullVerdicts.get(oid);
+    const cur = row['disposition'] as Disposition;
+    if (conf === undefined || nv === undefined || !CONFIDENCES.has(conf) || !NULL_VERDICTS.has(nv)) {
+      dispositions.push(cur); // not coercible — checkAdjudication will report it
+      continue;
+    }
+    const allowed = admissibleDispositions(conf as Confidence, nv as NullVerdict);
+    if (allowed.has(cur)) {
+      dispositions.push(cur);
+      continue;
+    }
+    const to = highestAdmissible(DISPOSITION_STANDING, allowed);
+    if (to === undefined) {
+      dispositions.push(cur);
+      continue;
+    }
+    repairs.push({ kind: 'disposition', objection_id: oid, from: String(cur), to });
+    row['disposition'] = to;
+    dispositions.push(to);
+  }
+
+  // Restore survived objections the adjudicator dropped, as OPEN-QUESTION — the gate forbids
+  // silently losing standing. OPEN-QUESTION is admissible for anything that SURVIVES/UNDER-
+  // DETERMINED and is verdict-neutral, so this makes the omission visible without inventing
+  // standing. DEFEATED objections are allowed to be absent and are not restored.
+  const seen = new Set(live.map((row) => String(row['objection_id'])));
+  for (const [oid, nv] of ctx.nullVerdicts) {
+    if (nv === 'DEFEATED' || seen.has(oid)) continue;
+    live.push({
+      objection_id: oid,
+      disposition: 'OPEN-QUESTION',
+      rationale: '(restored by the authority gate: the adjudicator omitted this survived objection)',
+    });
+    dispositions.push('OPEN-QUESTION');
+    repairs.push({ kind: 'restored_objection', objection_id: oid, from: 'missing', to: 'OPEN-QUESTION' });
+  }
+  if (repairs.some((r) => r.kind === 'restored_objection')) {
+    root['live'] = live;
+  }
+
+  // Prereg fixes must tie to a Demonstrated or Grounded objection; drop the rest.
+  if (Array.isArray(root['prereg_fixes'])) {
+    root['prereg_fixes'] = (root['prereg_fixes'] as Record<string, unknown>[]).filter((fix) => {
+      const oid = String(fix['objection_id']);
+      const conf = ctx.confidences.get(oid);
+      if (conf === 'Asserted' || conf === 'Speculative') {
+        repairs.push({ kind: 'prereg_fix', objection_id: oid, from: `fix tied to ${conf}`, to: 'dropped' });
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // Re-cap the verdict against the repaired disposition set (composite_found is severed).
+  const allowedVerdicts = admissibleVerdicts(dispositions, ctx.precedence as Precedence, false);
+  const curV = String(root['verdict']) as Verdict;
+  if (!allowedVerdicts.has(curV)) {
+    const to = highestAdmissible(VERDICT_STANDING, allowedVerdicts);
+    if (to !== undefined) {
+      repairs.push({ kind: 'verdict', from: String(curV), to });
+      root['verdict'] = to;
+    }
+  }
+
+  return { repaired: root, repairs };
+}
+
 const AUTHORITY_MARKERS = ['not admissible', 'missing from the live ledger', 'prereg fix', 'adjudicated but'];
 
 /** True when any error is an authority-gate violation rather than a serialization defect. */

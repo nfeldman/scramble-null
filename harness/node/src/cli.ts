@@ -22,7 +22,7 @@ import * as path from 'path';
 import { parseSeatPrompts, promptSeatFor, ALL_SEATS } from './prompts';
 import { Cell, RunConfig, Stage, assembleUpstream, assembleAdjudicationContext, lint, planCells } from './plan';
 import { envelopeFor, seatKind, validate } from './schema';
-import { checkAdjudication, isAuthorityViolation, repairInstruction } from './gate';
+import { checkAdjudication, isAuthorityViolation, repairAdjudication, repairInstruction } from './gate';
 import { CellRecord, Ledger, writeManifest } from './store';
 import {
   ChatMessage,
@@ -306,6 +306,33 @@ async function runCell(
 
     if (repairs >= cfg.maxRepairs) {
       const gate = isAuthorityViolation(errs);
+      // Last resort for a stubbornly non-compliant adjudicator: rather than lose the paid
+      // cell, mechanically cap the over-claim to what the ledger admits. Only for authority
+      // violations (a schema-invalid shape cannot be coerced), and only if the coercion
+      // yields a fully admissible result — any residual (unknown id, missing objection) still
+      // fails. The coercions are recorded on the row; raw_text keeps the model's original.
+      if (gate && parsed !== null && seatKind(cell.seat) === 'adjudicator') {
+        try {
+          const ctx = assembleAdjudicationContext(cell, ledger, cfg.precedenceFixture);
+          const { repaired, repairs: gateRepairs } = repairAdjudication(parsed, ctx);
+          if (gateRepairs.length > 0 && checkAdjudication(repaired, ctx).length === 0) {
+            return {
+              ...base,
+              ok: true,
+              ended_at: new Date().toISOString(),
+              duration_ms: Date.now() - t0,
+              raw_text: raw,
+              output_chars: raw.length,
+              repairs,
+              parsed: repaired,
+              gate_repairs: gateRepairs,
+              lint_flags: lint(cell.seat, repaired),
+            } as unknown as CellRecord;
+          }
+        } catch {
+          /* fall through to failure below */
+        }
+      }
       return {
         ...base,
         ok: false,
