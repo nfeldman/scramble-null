@@ -474,3 +474,58 @@ consistent with the boundary. **[Demonstrated]**
 
 Runner-side only (cli.ts write point + gate.ts); the admissibleDispositions/admissibleVerdicts
 parity surface is untouched, so the Python↔TS golden is unchanged. 57 TS tests (+6).
+
+## 2026-07-26 — swiss-cheese-null under the fully-fixed instrument: #4 is now MODEL-DEPENDENT
+
+Ran the swiss-cheese-null arm with every fix applied (composite_found severed from the
+verdict, silence clause, auto-repair), paired 1:1 against the real adjudicator cells in
+control-revalidate. 19/20 landed, ~$4. Two metrics tell two stories. **[Demonstrated]**
+
+**1. Verdict/blocking metric is CONFOUNDED — real 31 vs scrambled 32 BLOCKING, identical
+verdict mix.** I should have foreseen this: the scramble grafts `distortion`+`consequence`
+but *preserves* `confidence`, `null_verdict`, `locus`, `break` — the exact fields the
+disposition and verdict depend on. So the verdict cannot discriminate scrambled from real
+*by construction*. `pair_null.py`'s tie is a property of the null design, not evidence about
+the adjudicator. The swiss-cheese null cleanly tests only the composition pass, not the
+disposition/verdict layer.
+
+**2. composite_found — the metric the scramble actually corrupts — is no longer saturated,
+and discrimination is lineage-split:**
+
+| lineage | real | scrambled |
+|---|---|---|
+| deepseek | 3/5 | 1/5 |
+| anthropic | 4/5 | 3/5 |
+| openai | 0/3 | 0/4 |
+| google | **5/5** | **5/5** |
+| pooled | 12/18 = 0.67 | 9/19 = 0.47 (Fisher p=0.32, NS) |
+
+Pre-fix this metric was **100%/100%** (real/scrambled) on the 2 lineages then measured. Now:
+- **deepseek discriminates** (0.6 vs 0.2) — the composition pass reads coherence on this lineage.
+- **anthropic weakly** (0.8 vs 0.6).
+- **openai abstains** — declares no composite at all (0/0), so it can't false-positive but
+  isn't "reading" either; a spillover of the silence clause's don't-reach discipline
+  (pre-fix openai *did* declare composites).
+- **google is unchanged — a pure story-generator: composite_found in 100% of DELIBERATELY
+  INCOHERENT objection sets, same as real.** #4's failure is fully intact on this lineage.
+
+**Revised #4 verdict: not "story generator" universally (that was the 2-lineage pre-fix
+read), and not "fixed" — MODEL-DEPENDENT.** Whether the composition pass can tell coherent
+from incoherent is a property of the base model, not the apparatus: deepseek reads it,
+google manufactures a fatal path in pure noise every time, openai opts out. Pooled it now
+points the right way (real > scrambled) where before it was tied at ceiling, but at n~18 the
+gap is not significant. This is the same lineage-determinism the project keeps finding —
+the apparatus inherits the model's disposition, here on the deepest question (does it reason
+over content or complete over shape).
+
+**Consequence for the design.** Severing composite_found from the verdict was doubly right:
+the pass is unreliable in a way that *depends on which vendor runs it*, so it must never
+gate a verdict. And "fix the composition pass" is not a single fix — on google it is
+fundamentally broken; on deepseek it largely works. Auto-repair also fired on the scrambled
+arm (restored_objection ×6 across 2 cells): handed incoherent objections, models drop
+survived ones too, and the gate now restores rather than loses them.
+
+**Open:** the composite_found gap is underpowered (p=0.32). Confirming that deepseek/anthropic
+genuinely discriminate while google does not would need ~5x the replicates — but the
+per-lineage split (deepseek 0.2 scrambled vs google 1.0 scrambled) is already a 5x spread
+that is unlikely to be pure noise.
