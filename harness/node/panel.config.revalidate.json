@@ -1,0 +1,71 @@
+{
+  "_comment": [
+    "REVALIDATION of the promoted+unified document-silence clause against the negative",
+    "control. Same de-leaded prompt (now carrying the general clause via the leaded source),",
+    "seeded from control-deleaded panelists/null-arguer. Run only the adjudicator stage; compare",
+    "per-lineage verdicts to control-deleaded (pre-clause) and control-rubric (the §12 version)."
+  ],
+  "studyDocument": "../controls/NCT01727414-design.md",
+  "promptFile": "../../adversarial-design-review-panel-deleaded.md",
+  "outputDir": "../runs/control-revalidate",
+  "precedenceFixture": "../controls/NCT01727414-precedence.json",
+  "seats": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6"
+  ],
+  "replicates": 5,
+  "temperature": 1,
+  "concurrency": 4,
+  "maxRepairs": 2,
+  "expectedOutputTokens": 8000,
+  "tools": true,
+  "maxToolRounds": 12,
+  "_models_comment": [
+    "Four lineages chosen for INDEPENDENCE, not just different vendors — the monoculture",
+    "diagnostic is only meaningful if the raters really differ. Anthropic + OpenAI + Google",
+    "are three distinct Western pretraining regimes; DeepSeek is a genuinely separate",
+    "(Chinese) lineage and is near-free. If DeepSeek's objections cluster with the Western",
+    "three, that clustering is itself the finding (distillation homogenised them); if they",
+    "diverge, you have bought real independence.",
+    "",
+    "PINS. allow_fallbacks is always false, so each request goes to the named provider or",
+    "fails — no silent quantization drift. The first-party pins (anthropic/openai/",
+    "google-ai-studio) are unambiguous. DEEPSEEK IS THE ONE TO VERIFY: confirm the provider",
+    "slug on the model's OpenRouter page; if the run refuses DeepSeek, that pin is why. Open-",
+    "weight-ish models are exactly where multi-provider routing changes what you sample.",
+    "",
+    "Slugs and prices churn — re-run `node out/cli.js --models` before a real run. NEVER use",
+    "a '~'/'-latest' alias or openrouter/auto here: they float, which breaks replicate",
+    "comparability and the content_key reproducibility the whole harness depends on."
+  ],
+  "models": [
+    {
+      "family": "anthropic/claude-sonnet-5",
+      "providers": [
+        "anthropic"
+      ]
+    },
+    {
+      "family": "openai/gpt-5.6-luna-pro",
+      "providers": [
+        "openai"
+      ]
+    },
+    {
+      "family": "google/gemini-3.1-pro-preview",
+      "providers": [
+        "google-ai-studio"
+      ]
+    },
+    {
+      "family": "deepseek/deepseek-v4-pro",
+      "quantizations": [
+        "fp8"
+      ]
+    }
+  ]
+}
