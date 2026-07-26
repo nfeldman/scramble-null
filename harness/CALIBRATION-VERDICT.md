@@ -174,3 +174,32 @@ was verified correctly against the data it was derived from, and still failed to
 generalize. Confirming a claim on its originating sample is not evidence that it holds —
 only new data tests that. The $6.64 that bought the new data was worth more than any
 further reasoning over the old.
+
+---
+
+## Correction — 2026-07-23c (the block miscalibration was substantially a rubric artifact, and it is fixable)
+
+Prediction #1 ("block rate near zero") was scored **FALSIFIED** — the panel blocked an
+accepted trial ~half the time. A one-clause rubric fix substantially recovers it. Full
+trail: [`findings/RUNNING-LOG.md`](findings/RUNNING-LOG.md).
+
+The blocking was decomposed to a **rubric bug**: one vendor graded *document completeness*
+(48% of its blocking rationales were "the registry doesn't specify X"), another graded
+*design validity*. Adding one clause to the adjudicator prompt — *document silence is not a
+design defect; registry underspecification is at most REPAIRABLE, never BLOCKING on the
+ground of absence; BLOCKING requires a defect in the design as described* — and re-running
+all four lineages:
+
+- **openai 4/4 → 0/3 blocking**, citing the clause in its own expert paragraph (*"the
+  registry is not the full protocol"*); anthropic 1/5 → 0/5; deepseek 3/5 → 0/4.
+- **The substantive floor-effect objection survived** in every lineage (REPAIRABLE across
+  the board; BLOCKING in google/deepseek) — noise removed without gagging signal.
+- Pooled block rate **8/19 → 4/17**, and the residual is **one vendor (google) on one
+  substantive reason** (the floor effect escalated to `Possibly-vacuous`), not a coin flip.
+
+So #1's severity stands as originally measured, but its **cause** is now known and largely
+removable: the miscalibration was a rubric artifact, not an irreducible property of the
+apparatus. The residual vendor disagreement is substantive (is the floor effect repairable
+or vacuous?) — a genuine trialist judgment the panel now surfaces as contested. This is the
+single most encouraging result for the original bet: after one operational-definition fix,
+the panel blocks a sound trial far less, and only where a real design question is in play.

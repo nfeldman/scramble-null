@@ -341,3 +341,73 @@ clause + gate interaction is itself now specified. Completing google/deepseek (t
 substantive floor-effect block *survives* the clause — the check that it removes noise without
 blunting the instrument) needs OpenRouter credit. Google's early signal is ambiguous at n=2
 (0/5 → one Possibly-vacuous, one Showable-with-repairs).
+
+## 2026-07-23 — rubric-clause test COMPLETE (v2, all 4 lineages): artifact removed, real disagreement revealed
+
+Fixed the clause's gate-interaction bug (downgrade must respect the authority gate:
+UNDERDETERMINED → OPEN-QUESTION, not REPAIRABLE) and re-ran the full adjudicator stage
+under the corrected clause once credit was restored. 17/20 landed, $6.43. Compared to the
+pre-clause control (control-deleaded) on the same objection pools. **[Demonstrated]**
+
+**The gate-compat fix worked, partially.** openai went from **0 landing** under clause-v1
+(all AuthorityViolation/402) to **3/5** under v2. Two openai cells still fail
+AuthorityViolation — the fix helped but did not fully close the over-assignment of
+REPAIRABLE. Partial, not complete.
+
+**Per-lineage verdicts, before → after the clause:**
+
+| lineage | before (block/n) | after | after verdicts |
+|---|---|---|---|
+| openai | 4/4 | **0/3** | 2 Showable-with-repairs, 1 Showable |
+| anthropic | 1/5 | **0/5** | 5 Showable-with-repairs |
+| deepseek | 3/5 | **0/4** | 3 Showable-with-repairs, 1 Showable |
+| google | 0/5 | **4/5** | 4 Possibly-vacuous, 1 Showable-with-repairs |
+| pooled | 8/19 | **4/17** | block-rate spread 1.00 → 0.80 |
+
+**1. The clause worked, and the models say so in their own words.** openai — which was 4/4
+blocking on document-silence items (adverse-event definitions, power, doses) — now writes:
+*"None is demonstrated to make the trial irreparably uninterpretable because the registry
+is not the full protocol and the Null-Arguer left the most load-bearing details
+underdetermined."* It cites the clause's logic directly. anthropic: *"every genuinely
+Demonstrated concern turned out to rest on registry silence… and per the silence rule that
+caps at OPEN-QUESTION, not Blocking."* The silence-blocking artifact is gone, confirmed in
+the reasoning, not just the counts.
+
+**2. The substantive signal survived, undiminished.** Every vendor still flags the
+floor-effect objection (C001/C033): the 18-item total score mechanically caps the PIT
+group's achievable improvement. It is kept as REPAIRABLE-PREREGISTRATION across all four
+lineages (anthropic 33, deepseek 6, openai 3, google 3), and BLOCKING by google (11) and
+deepseek (3). The clause removed the noise without gagging the finding — the asymmetric
+outcome the test was designed to check.
+
+**3. My prediction was WRONG, informatively.** I predicted the spread would collapse toward
+0.2–0.4. It stayed 0.80 — but the *composition* inverted. Before: openai blocked on
+document silence (artifact), google didn't block at all. After: nobody blocks on silence,
+and **google escalates the floor effect from repairable to `Possibly-vacuous`** — the lone
+blocker, for a substantive reason. Removing the rubric artifact did not produce consensus;
+it **revealed a genuine disagreement the artifact had masked.**
+
+**4. The residual disagreement is real and legible — repairable vs vacuous.** Same
+objection, opposite calls:
+- **google (Possibly-vacuous):** the 18-item total *"mathematically bounds the PIT group's
+  maximum conceivable capacity for numerical reduction… structurally guarantees the
+  appearance of a diminished response"* — uninterpretable as described.
+- **anthropic/openai/deepseek (Showable-with-repairs):** the same floor effect is real but
+  *fixable before recruitment* (pre-specify the inattention subscale as primary).
+
+That is a genuine trialist judgment call — is a primary-outcome floor effect a
+pre-registration fix or a fatal-as-described flaw? — not a rubric artifact. Arguably google
+over-escalates (the objection's own fix is to change the primary outcome, i.e. it *is*
+repairable), but the argument that the design *as described* is vacuous is defensible.
+
+**5. Calibration materially improved.** The accepted negative-control trial went from **8/19
+blocked** (modal, driven by document-silence artifacts, entropy ~0.985 "coin flip") to
+**4/17 blocked by a single vendor on a single substantive reason.** That is much closer to
+how a real reviewer treats a sound trial with one genuinely-contested design choice: flag
+the contested point, don't paper it over. The honest deliverable the project kept pointing
+to — a contested objection list for a human trialist — now has a concrete contested point:
+*the floor effect, repairable or vacuous?*
+
+**Caveats:** small n (3–5/lineage); openai 2/5 still AuthorityViolation (gate-compat fix
+partial); google's Possibly-vacuous may be an over-call. None of these touch the core
+result: the silence artifact is removed and the substantive signal is preserved.
