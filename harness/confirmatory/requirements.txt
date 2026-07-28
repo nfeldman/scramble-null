@@ -1,0 +1,8 @@
+# The ONLY dependency needed to VERIFY the confirmatory result from the released ledger.
+# Deliberately minimal: the analysis is stdlib + numpy, nothing else — no torch, no MedCPT,
+# no network. A reviewer reproduces every number with `pip install -r requirements.txt`.
+#
+# Reference version that produced the published numbers: numpy 2.5.1 on CPython 3.12.13.
+# numpy's Generator (PCG64) bit-stream and percentile/argsort are version-stable, so any
+# numpy in the range below reproduces the permutation p-values and bootstrap CIs exactly.
+numpy>=1.25,<3
