@@ -59,10 +59,20 @@ justified by a scenario you are willing to defend, not by budget.** Recommendati
 (scenario B, ~$220) for the interaction, or reframe primary to the more-powered discriminator
 gap at N=30 (~$160). Anything less: pre-register the result as reportable-but-underpowered.
 
-## Locked parameter
+## Locked parameter — N = 104 (locked 2026-07-28)
 
-- **N = ⟨LOCK BEFORE RUN⟩** replicates per model. Completion floor = 0.70·N; below it →
-  report INCONCLUSIVE, do not extend.
+- **N = 104** replicates per model (deepseek-v4-pro and gemini-3.1-pro-preview). Chosen for
+  80% power on the PRIMARY interaction under scenario C (realistic effect, DiD=0.20) — the
+  conservative choice, powered even if the true effect is well below the noisy exploratory
+  estimate. Interaction stays primary at this N (no reframe to the discriminator-only test).
+- **Attempt exactly 104 per model. Analyze all COMPLETE pairs; report the actual N_complete.**
+  No failure buffer, no extension — auto-repair is expected to keep completion high (deepseek
+  and gemini completed ~90–100% in exploratory), and any shortfall is disclosed, not chased.
+  Completion floor = 0.70·104 = 73 complete pairs; below it → report INCONCLUSIVE.
+- Run config: `panel.config.confirmatory.json` → `runs/confirmatory/`. Stages
+  panelists → null-arguer → adjudicator → swiss-cheese-null. Committed with this lock; that
+  commit is the binding pre-registration.
+- Estimated spend ~$500–540; runtime several hours (background, resumable).
 
 ## Disclosure commitments (anti-p-hacking, binding)
 

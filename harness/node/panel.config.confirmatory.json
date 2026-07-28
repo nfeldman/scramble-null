@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "CONFIRMATORY, pre-registered (confirmatory/PREREGISTRATION.md). Model-dependence of",
+    "scramble-null discrimination: deepseek (predicted discriminator) vs gemini (predicted",
+    "saturator). N=104 replicates/model. Frozen instrument: adjudicator prompt_sha a1b399c8",
+    "(silence clause in, composite_found severed from the verdict, gate auto-repair on).",
+    "Analyze ONLY with confirmatory/analyze_confirmatory.py. Do not add models or edit N."
+  ],
+  "studyDocument": "../controls/NCT01727414-design.md",
+  "promptFile": "../../adversarial-design-review-panel-deleaded.md",
+  "outputDir": "../runs/confirmatory",
+  "precedenceFixture": "../controls/NCT01727414-precedence.json",
+  "seats": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6"
+  ],
+  "replicates": 104,
+  "temperature": 1,
+  "concurrency": 8,
+  "maxRepairs": 2,
+  "expectedOutputTokens": 8000,
+  "tools": true,
+  "maxToolRounds": 12,
+  "models": [
+    {
+      "family": "deepseek/deepseek-v4-pro",
+      "quantizations": [
+        "fp8"
+      ]
+    },
+    {
+      "family": "google/gemini-3.1-pro-preview",
+      "providers": [
+        "google-ai-studio"
+      ]
+    }
+  ]
+}
