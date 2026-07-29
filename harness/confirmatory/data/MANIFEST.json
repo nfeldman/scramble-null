@@ -1,0 +1,54 @@
+{
+  "exported_utc": "2026-07-29T06:00:05.608282+00:00",
+  "git_commit": "d160e515d7749a7929db442568f93e8059350a0f",
+  "git_describe": "d160e515",
+  "instrument_prompt_sha": "a1b399c83642eba6d36b1b4bdffdb2b3ed590761193dfa4ac164f69aed205ca6",
+  "run_doc_sha": "0c6b090939fc982e4492348c802ac860c4855fff0d4137d749ed566d21767b0b",
+  "control_file": "controls/NCT01727414-design.md",
+  "control_file_sha256": "0c6b090939fc982e4492348c802ac860c4855fff0d4137d749ed566d21767b0b",
+  "doc_matches_control": true,
+  "models": {
+    "discriminator": "deepseek/deepseek-v4-pro",
+    "saturator": "google/gemini-3.1-pro-preview"
+  },
+  "complete_adjudication_pairs": {
+    "deepseek/deepseek-v4-pro": 13,
+    "google/gemini-3.1-pro-preview": 104
+  },
+  "ok_cells": 1409,
+  "ok_by_model_seat": {
+    "deepseek/deepseek-v4-pro::P1": 104,
+    "deepseek/deepseek-v4-pro::P2": 104,
+    "deepseek/deepseek-v4-pro::P3": 102,
+    "deepseek/deepseek-v4-pro::P4": 41,
+    "deepseek/deepseek-v4-pro::P6": 4,
+    "deepseek/deepseek-v4-pro::adjudicator": 29,
+    "deepseek/deepseek-v4-pro::adjudicator-null": 30,
+    "deepseek/deepseek-v4-pro::null-arguer": 59,
+    "google/gemini-3.1-pro-preview::P1": 104,
+    "google/gemini-3.1-pro-preview::P2": 104,
+    "google/gemini-3.1-pro-preview::P3": 104,
+    "google/gemini-3.1-pro-preview::P4": 104,
+    "google/gemini-3.1-pro-preview::P5": 104,
+    "google/gemini-3.1-pro-preview::P6": 104,
+    "google/gemini-3.1-pro-preview::adjudicator": 104,
+    "google/gemini-3.1-pro-preview::adjudicator-null": 104,
+    "google/gemini-3.1-pro-preview::null-arguer": 104
+  },
+  "failed_by_model_seat": {
+    "deepseek/deepseek-v4-pro::P3": 2,
+    "deepseek/deepseek-v4-pro::P4": 63,
+    "deepseek/deepseek-v4-pro::P5": 104,
+    "deepseek/deepseek-v4-pro::P6": 100,
+    "deepseek/deepseek-v4-pro::adjudicator": 75,
+    "deepseek/deepseek-v4-pro::adjudicator-null": 74,
+    "deepseek/deepseek-v4-pro::null-arguer": 45
+  },
+  "total_spend_usd": 198.5173,
+  "generation_id_coverage": "1409/1409",
+  "provider_name_coverage": "11/1409  (see reproducibility statement: /generation lookup was unreliable)",
+  "dropped_fields_for_size": [
+    "raw_text",
+    "tool_log"
+  ]
+}
