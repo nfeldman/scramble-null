@@ -188,18 +188,39 @@ plus a real 19-objection pool from replicate 1, ~19.5K input:
 | opus-5 | medium | 32K | 23,551 | 1,996 | stop | — | $0.686 | 303 s |
 | opus-5 | high | 32K | **32,000** | 5,736 | **length** | — | $0.897 | 411 s |
 | opus-5 | xhigh | 32K | 31,692 | 6,489 | stop | — | $0.890 | 415 s |
-| **opus-4.8** | **xhigh** | **64K** | **25,626** | 6,524 | **stop** | **parses ✓** | **$0.738** | 325 s |
+| **opus-4.8** | **high** | 64K | 17,783 | 4,580 | stop | ✓ | **$0.542** | 228 s |
+| **opus-4.8** | **xhigh** | **64K** | **25,626** | 6,524 | **stop** | **✓** | **$0.738** | 325 s |
+| **gpt-5.5** | **high** | 64K | 14,843 | — | stop | ✓ | **$0.504** | 217 s |
+| **gpt-5.5** | **xhigh** | 64K | 25,294 | — | stop | ✓ | **$0.817** | 371 s |
+| gpt-5.5 | xhigh | 64K | 2,115 | 1,910 | **error** | ✗ | $0.000 | 394 s |
+| gpt-5.4 | xhigh | 64K | **49,176** | — | stop | ✓ | $0.767 | 694 s |
 
 The adjudicator must emit strict JSON to a frozen envelope, so a truncated response is a
 **lost cell**, not merely an expensive one. At a 32K cap opus-5 hit the ceiling at `high`
-and cleared it by only 308 tokens at `xhigh` — that margin is not safe across 208 cells.
+and cleared it by only 308 tokens at `xhigh` — a margin that is not safe across 208 cells.
+`gpt-5.4` emitting 49,176 tokens settles it: **`max_tokens: 64000` is mandatory**.
 
-**`opus-4.8` at `xhigh` with a 64K cap is the validated configuration**: it finished on
-`stop`, produced parseable JSON, and is *cheaper* than opus-5 ($0.738 vs $0.890) with far
-more headroom. This is the locked choice.
+**`opus-4.8` @ `xhigh`, 64K cap is the locked configuration.** Finished on `stop`, parseable
+JSON, and *cheaper* than opus-5 ($0.738 vs $0.890) with far more headroom.
 
-Cost implication at $0.738/adjudicator cell (4.9× gemini's $0.152):
-- **crossed adjudicator arm (§3): 208 cells ≈ $154**
+**`gpt-5.5` is empirically the right OpenAI counterpart** — it tracks opus-4.8 within 4% on
+output tokens at xhigh and 8% on cost at high. That equivalence is measured, not inferred
+from the price sheet.
+
+**`high` is a legitimate 27% discount** if budget binds: both models emit valid JSON at
+`high` for ~$0.52, buying ~2,000 fewer reasoning tokens. Whichever is chosen must be
+**identical across arms and recorded per cell** — effort is the confound in §4(a), so an
+unmatched effort setting reintroduces exactly what pinning it was meant to remove.
+
+⚠ **Transient failures are real at xhigh: 1 of 2 gpt-5.5 calls returned
+`finish_reason: error` with no output after 394 s.** The retry succeeded, so this is
+flakiness, not incapacity. Two consequences: (i) failed calls cost **$0.00**, so the pilot-
+before-commit pattern is free; (ii) a 208-cell arm will hit these, so the circuit breaker
+(§6.1) must count *consecutive* failures rather than aborting on the first, or a single
+provider hiccup kills a healthy run.
+
+Cost implications (adjudicator cell = $0.738 at xhigh, 4.9× gemini's $0.152):
+- **crossed adjudicator arm (§3): 208 cells ≈ $154 at xhigh, ≈ $113 at high**
 - full 9-seat end-to-end arm ≈ **$711 at list, ≈ $356 on batch**
 
 **(c) Batch and temperature are mutually exclusive here.** `opus-4.8:batch` reports
