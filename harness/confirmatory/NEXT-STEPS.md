@@ -366,9 +366,15 @@ structure and may already have been getting hits — the ledger did not record
 `cached_prompt_tokens` and `reasoning_tokens` per cell, so the repair run *will* be
 measurable.
 
-**Free actionable improvement:** run all replicates of a seat consecutively rather than
-interleaving seats, so same-prefix cells stay inside the cache TTL. Concurrency 3 (already
-set in the repair config) helps by keeping same-seat cells temporally close.
+**Cell ordering already favours the cache — nothing to do.** `planCells` (plan.ts) emits
+`for seat → for family → for replicate`, and `pool()` preserves that order, so all 104
+replicates of a seat run consecutively and share a byte-identical prompt prefix. Verified
+against the completed run's `started_at` timestamps: consecutive same-seat run lengths were
+`[104, 104, 104, 104, 104, 104]`, with the P1→P2 transition at index 104 exactly. Continuous
+same-prefix traffic keeps refreshing the entry, so a seat's prefix stays warm across its
+whole block rather than expiring; only the first call of each seat is cold (~9 cold starts
+across 936 cells). **Do not "fix" this — it is already the behaviour, and reordering cells
+to interleave seats would destroy it.**
 
 ### Correction to the cost model
 
