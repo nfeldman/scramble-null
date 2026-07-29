@@ -25,6 +25,8 @@
   "expectedOutputTokens": 8000,
   "tools": true,
   "maxToolRounds": 12,
+  "latencyClass": "interactive",
+  "interactiveReason": "HISTORICAL — this config produced the completed 2026-07-29 run and is retained so that run reproduces. It predates the batch-transport work; had latencyClass existed then, this run should have been batch and would have cost roughly half ($198.52 -> ~$99).",
   "models": [
     {
       "family": "deepseek/deepseek-v4-pro",

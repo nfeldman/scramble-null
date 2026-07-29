@@ -16,6 +16,19 @@ import { sha256, shortSha } from './util';
 
 export type Stage = 'precedence' | 'panelists' | 'null-arguer' | 'adjudicator' | 'swiss-cheese-null';
 
+/**
+ * A downstream cell whose panel lost seats upstream. Distinct from a generic assembly
+ * error so a run can count it separately: it means "this replicate's instrument is not
+ * the configured instrument", not "the harness is broken".
+ */
+export class IncompletePanel extends Error {
+  readonly code = 'IncompletePanel';
+  constructor(message: string) {
+    super(message);
+    this.name = 'IncompletePanel';
+  }
+}
+
 export interface RunConfig {
   /** A shared precedence conspectus handed to every arm; skips the precedence stage. */
   precedenceFixture?: unknown;
@@ -203,6 +216,24 @@ function poolPanelRows(cell: Cell, ledger: Ledger): CellRecord[] {
   if (panelRows.length === 0) {
     throw new Error(
       `No panelist rows for ${cell.family} replicate ${cell.replicate}. Run the panelists stage first.`
+    );
+  }
+  // PANEL COMPLETENESS. An earlier version threw only on a fully EMPTY pool, so a panel
+  // that lost seats to provider throttling still assembled: the adjudicator ran over 3 of 6
+  // loci, the authority gate passed, and the row was written ok:true. Nothing downstream —
+  // ledger, MANIFEST, or the frozen analysis — could see it. In the 2026-07-29 confirmatory
+  // run that produced 13 deepseek pairs adjudicated over 3-4 seats being compared against
+  // 104 gemini pairs adjudicated over 6, an instrument difference invisible in every
+  // reported number. A Swiss-cheese composition step reasons over the ALIGNMENT of loci, so
+  // a missing seat is a missing hole, not merely less data. Fail the cell instead.
+  const present = new Set(panelRows.map((r) => r.seat));
+  const missing = GENERATOR_SEATS.filter((s) => !present.has(s));
+  if (missing.length > 0) {
+    throw new IncompletePanel(
+      `Incomplete panel for ${cell.family} replicate ${cell.replicate}: ` +
+        `${present.size} of ${GENERATOR_SEATS.length} seats have an ok row (missing ${missing.join(', ')}). ` +
+        `Adjudicating a partial panel silently changes the instrument. Re-run the panelists stage ` +
+        `for this replicate, or drop the replicate.`
     );
   }
   // Guard against pooling panelists that reviewed DIFFERENT study documents — the real

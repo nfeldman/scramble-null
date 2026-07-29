@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "DEEPSEEK ARM REPAIR — completes the pre-registered confirmatory study.",
+    "",
+    "This is NOT a new study and NOT a roster change. The instrument is identical to",
+    "panel.config.confirmatory.json in every element the pre-registration pins:",
+    "same document, same prompt file, same adjudicator prompt_sha a1b399c8, same",
+    "precedence fixture, same N=104, same temperature 1.0, same tools, same seats.",
+    "",
+    "ONE element changes, and it is not an instrument element: the provider route.",
+    "The original config pinned quantizations:['fp8'] with no provider order, so",
+    "OpenRouter selected the cheapest fp8 endpoint — Baidu at $0.63/$1.25 — whose",
+    "shared pool returned 372 x HTTP 429 tpm_rate_limit_exceeded and destroyed the arm.",
+    "StreamLake serves the same fp8 quantization at $0.67/$1.34 (a 6% premium), served",
+    "cells successfully in that same failed run, and passes a 6-way concurrent burst",
+    "test. Concurrency is dropped 8 -> 3 to stay well inside its throughput.",
+    "",
+    "BEFORE RUNNING: delete ALL deepseek rows from runs/confirmatory/cells.jsonl.",
+    "Not just the downstream seats. content_key excludes the objection pool, so a",
+    "partial resume would leave the 13 existing pairs — which were adjudicated over",
+    "3-4 of 6 panel seats — in place and mix them with fresh 6-seat pairs. The panel",
+    "completeness guard added to plan.ts now rejects those at assembly time, but a",
+    "clean arm is cheaper to defend than a filtered one.",
+    "",
+    "Analyze with confirmatory/analyze_confirmatory.py, byte-identical. Do not edit it.",
+    "Expected spend ~$105-130 (936 cells at the observed $0.111/cell)."
+  ],
+  "studyDocument": "../controls/NCT01727414-design.md",
+  "promptFile": "../../adversarial-design-review-panel-deleaded.md",
+  "outputDir": "../runs/confirmatory",
+  "precedenceFixture": "../controls/NCT01727414-precedence.json",
+  "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
+  "replicates": 104,
+  "temperature": 1,
+  "concurrency": 3,
+  "maxRepairs": 2,
+  "expectedOutputTokens": 12000,
+  "tools": true,
+  "maxToolRounds": 12,
+  "latencyClass": "interactive",
+  "interactiveReason": "Completes a pre-registered arm whose instrument is pinned to the synchronous chat/completions path the gemini arm already ran on; deepseek-v4-pro has no :batch variant, and switching transports mid-study would change the instrument. Batch is correct for the frontier extension, not for this repair.",
+  "models": [
+    {
+      "family": "deepseek/deepseek-v4-pro",
+      "providers": ["streamlake/fp8"],
+      "quantizations": ["fp8"]
+    }
+  ]
+}

@@ -31,7 +31,7 @@
   "tools": true,
   "maxToolRounds": 12,
   "_models_comment": [
-    "Four lineages chosen for INDEPENDENCE, not just different vendors \u2014 the monoculture",
+    "Four lineages chosen for INDEPENDENCE, not just different vendors — the monoculture",
     "diagnostic is only meaningful if the raters really differ. Anthropic + OpenAI + Google",
     "are three distinct Western pretraining regimes; DeepSeek is a genuinely separate",
     "(Chinese) lineage and is near-free. If DeepSeek's objections cluster with the Western",
@@ -39,15 +39,17 @@
     "diverge, you have bought real independence.",
     "",
     "PINS. allow_fallbacks is always false, so each request goes to the named provider or",
-    "fails \u2014 no silent quantization drift. The first-party pins (anthropic/openai/",
+    "fails — no silent quantization drift. The first-party pins (anthropic/openai/",
     "google-ai-studio) are unambiguous. DEEPSEEK IS THE ONE TO VERIFY: confirm the provider",
     "slug on the model's OpenRouter page; if the run refuses DeepSeek, that pin is why. Open-",
     "weight-ish models are exactly where multi-provider routing changes what you sample.",
     "",
-    "Slugs and prices churn \u2014 re-run `node out/cli.js --models` before a real run. NEVER use",
+    "Slugs and prices churn — re-run `node out/cli.js --models` before a real run. NEVER use",
     "a '~'/'-latest' alias or openrouter/auto here: they float, which breaks replicate",
     "comparability and the content_key reproducibility the whole harness depends on."
   ],
+  "latencyClass": "interactive",
+  "interactiveReason": "Short diagnostic re-run whose results gate the next debugging step; batch latency (up to 24h) would stall the loop it exists to serve.",
   "models": [
     {
       "family": "anthropic/claude-sonnet-5",

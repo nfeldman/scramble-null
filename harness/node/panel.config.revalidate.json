@@ -42,6 +42,8 @@
     "a '~'/'-latest' alias or openrouter/auto here: they float, which breaks replicate",
     "comparability and the content_key reproducibility the whole harness depends on."
   ],
+  "latencyClass": "interactive",
+  "interactiveReason": "Short revalidation sweep read interactively while iterating on the gate; batch latency would stall the loop it exists to serve.",
   "models": [
     {
       "family": "anthropic/claude-sonnet-5",

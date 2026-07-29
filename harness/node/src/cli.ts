@@ -54,6 +54,22 @@ interface Config {
   tools?: boolean;
   /** Cap on tool round-trips per cell. Default 12. */
   maxToolRounds?: number;
+  /**
+   * REQUIRED, no default. How much latency this run can tolerate.
+   *
+   * "batch"       — submit through the provider Batch API at ~50% of list price.
+   *                 Correct for every offline research run; latency up to 24h.
+   * "interactive" — synchronous chat/completions at full price. Requires
+   *                 `interactiveReason` naming why this run cannot wait.
+   *
+   * There is deliberately no default. A run that never states its latency class is a
+   * run whose author never priced it, and the default would silently be the expensive
+   * one. Stating it costs one line; forgetting it doubled the cost of the 2026-07-29
+   * confirmatory run ($198.52 at list; ~$99 on batch).
+   */
+  latencyClass: 'batch' | 'interactive';
+  /** Why this run cannot wait for batch. Required when latencyClass is "interactive". */
+  interactiveReason?: string;
   models: ModelSpec[];
 }
 
@@ -409,15 +425,48 @@ async function main(): Promise<number> {
     console.error(`WARNING: no frozen prompt parsed for: ${missing.join(', ')}`);
   }
 
+  // --- Config gates. These THROW. A printed warning is not a guard: the 2026-07-29 run
+  // printed the unpinned-provider warning below, proceeded, routed deepseek to the cheapest
+  // fp8 endpoint (Baidu, a shared pool), and lost 372 cells to tpm_rate_limit_exceeded.
+  // The rule was already written down in prose in three places. Prose did not stop it.
+  const configErrors: string[] = [];
+
   const specs = new Map(cfgRaw.models.map((m) => [m.family, m]));
   const unpinned = cfgRaw.models.filter((m) => !m.providers?.length);
   if (unpinned.length) {
-    console.error(
-      `\nWARNING: ${unpinned.map((m) => m.family).join(', ')} have no "providers" pin.\n` +
-        `OpenRouter may route replicates of the same model to different providers at\n` +
-        `different quantizations. Those are not replicates of each other, and nothing in\n` +
-        `the output will say so. Run --models, then pin.\n`
+    configErrors.push(
+      `${unpinned.map((m) => m.family).join(', ')} have no "providers" pin. OpenRouter routes ` +
+        `by price, so replicates land on different providers at different quantizations and ` +
+        `nothing in the output says so. Worse, the cheapest endpoint is usually a shared pool: ` +
+        `this is exactly how the confirmatory run lost its discriminator arm. Run --models, ` +
+        `then pin an explicit provider (e.g. "providers": ["streamlake/fp8"]).`
     );
+  }
+
+  if (cfgRaw.latencyClass === undefined) {
+    configErrors.push(
+      `"latencyClass" is required and has no default. Set "batch" for any offline run ` +
+        `(~50% of list price, latency up to 24h), or "interactive" plus an "interactiveReason" ` +
+        `if this run genuinely cannot wait. Omitting it is how a run gets priced at list ` +
+        `without anyone deciding to pay list.`
+    );
+  } else if (!['batch', 'interactive'].includes(cfgRaw.latencyClass)) {
+    configErrors.push(`"latencyClass" must be "batch" or "interactive", got ${JSON.stringify(cfgRaw.latencyClass)}.`);
+  } else if (cfgRaw.latencyClass === 'interactive' && !cfgRaw.interactiveReason?.trim()) {
+    configErrors.push(
+      `"latencyClass":"interactive" requires "interactiveReason" — one line naming why this ` +
+        `run cannot wait for batch. Paying double is a decision; it should be written down ` +
+        `next to the run that made it.`
+    );
+  }
+
+  if (configErrors.length) {
+    console.error(`\nREFUSING TO RUN — ${configErrors.length} config problem(s):\n`);
+    configErrors.forEach((e, i) => console.error(`  ${i + 1}. ${e}\n`));
+    return 2;
+  }
+  if (cfgRaw.latencyClass === 'interactive') {
+    console.error(`  latency:    interactive at list price — ${cfgRaw.interactiveReason}`);
   }
 
   // A shared precedence conspectus, if configured: one conspectus for every arm instead
