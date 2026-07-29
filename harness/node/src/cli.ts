@@ -178,6 +178,11 @@ async function runCell(
   const messages: ChatMessage[] = [{ role: 'user', content: userText }];
   let repairs = 0;
   let cost = 0;
+  // `sawCost` distinguishes "billed zero" (BYOK) from "no usage data arrived". Truthiness
+  // cannot: both are 0. See the cost_usd assignment below.
+  let sawCost = false;
+  let cachedTokens = 0;
+  let reasoningTokens = 0;
 
   for (;;) {
     let raw = '';
@@ -206,7 +211,10 @@ async function runCell(
       base.model_id = r.model || cell.family;
       if (typeof r.usage?.cost === 'number') {
         cost += r.usage.cost;
+        sawCost = true;
       }
+      cachedTokens += r.usage?.prompt_tokens_details?.cached_tokens ?? 0;
+      reasoningTokens += r.usage?.completion_tokens_details?.reasoning_tokens ?? 0;
 
       if (r.toolCalls?.length && toolRounds < opts.maxToolRounds) {
         toolRounds++;
@@ -248,7 +256,10 @@ async function runCell(
         }
         if (typeof finalRes.usage?.cost === 'number') {
           cost += finalRes.usage.cost;
+          sawCost = true;
         }
+        cachedTokens += finalRes.usage?.prompt_tokens_details?.cached_tokens ?? 0;
+        reasoningTokens += finalRes.usage?.completion_tokens_details?.reasoning_tokens ?? 0;
         base.model_id = finalRes.model || cell.family;
         raw = finalRes.text;
         generationId = finalRes.generationId;
@@ -275,10 +286,25 @@ async function runCell(
     // ordinary flakiness are the same null, and diagnosing costs another paid run.
     base.provenance_error = genResult.error;
     // Sum across the tool loop, not just the last call.
-    base.cost_usd = cost || (usage?.['cost'] as number) || gen?.total_cost || null;
+    //
+    // Keyed on `sawCost`, NOT on truthiness. A genuine zero is a real observation, not a
+    // missing value: BYOK routes bill the user's own provider account and report cost 0
+    // through OpenRouter, and the previous `cost || ... || null` coalesced that to null —
+    // whereupon export_ledger.py, which skips non-float cost_usd, would drop an entire arm
+    // out of the released MANIFEST's total_spend_usd. A run whose largest arm silently
+    // reports nothing is worse than one that reports $0.00 and says why.
+    base.cost_usd = sawCost ? cost : gen?.total_cost ?? null;
+    base.billing_mode = sawCost && cost === 0 ? 'byok_or_free' : sawCost ? 'metered' : 'unknown';
     base.native_prompt_tokens = gen?.native_tokens_prompt ?? usage?.['prompt_tokens'] ?? null;
     base.native_completion_tokens =
       gen?.native_tokens_completion ?? usage?.['completion_tokens'] ?? null;
+    // Prefix-cache hits and reasoning tokens, both otherwise invisible. native_* is known to
+    // undercount real billing (2.48x on the 2026-07-29 deepseek cells, even at
+    // tool_rounds==0), so cost_usd stays the authoritative figure and these two are for
+    // diagnosis: without cached_prompt_tokens a run cannot tell a cheap run from a lucky
+    // one, or measure whether cell ordering improved the prefix-cache hit rate.
+    base.cached_prompt_tokens = cachedTokens;
+    base.reasoning_tokens = reasoningTokens;
 
     const jsonText = extractJson(raw);
     let parsed: unknown = null;

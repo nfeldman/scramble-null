@@ -62,6 +62,16 @@ export interface ChatUsage {
   /** Authoritative per-request USD. This is the number the capstone said was never counted. */
   cost?: number;
   cost_details?: unknown;
+  /**
+   * Prefix-cache hits. Providers that support automatic prefix caching bill these at a
+   * steep discount (streamlake/fp8 for deepseek-v4-pro: $0.0558/M vs $0.67/M, a 12x cut;
+   * measured 88% of a repeated document prefix served from cache, cutting that call's cost
+   * 78%). Caching needs no cache_control markers and no code — but it is invisible unless
+   * recorded, and a run that does not record it cannot tell a cheap run from a lucky one,
+   * or measure whether cell ordering improved the hit rate.
+   */
+  prompt_tokens_details?: { cached_tokens?: number };
+  completion_tokens_details?: { reasoning_tokens?: number };
 }
 
 export interface ToolCallRaw {

@@ -337,3 +337,43 @@ Ordered by how much money each can lose.
 - **Do not disable tools to save money.** gemini's mean `tool_rounds` is 0.35 (max 12), so
   the saving is small and it would confound tool availability with the model factor.
 - **Do not re-run the gemini arm.** It is complete and clean.
+
+---
+
+## 9. Can the deepseek repair be done cheaper? — measured 2026-07-29
+
+**Batch: no. The option does not exist.** All 11 `deepseek/*` slugs on OpenRouter lack a
+`:batch` variant; batch is offered only for Anthropic, Google, and OpenAI models. There is no
+batch path for the repair at any price.
+
+**Prefix caching: yes, and it is automatic and already free.** `streamlake/fp8` prices input
+at $0.67/M and cache reads at **$0.0558/M — a 12× cut**. Measured, sending the same document
+prefix three times with no `cache_control` markers and no code change:
+
+```
+call 1 (cold)   prompt=2034  cached=0     $0.001416
+call 2          prompt=2034  cached=1792  $0.000316   -78%
+call 3          prompt=2034  cached=1792  $0.000316
+```
+
+88% of the prefix served from cache. This matters more for deepseek than it would for gemini:
+deepseek's cost splits **69% input / 31% output** (its output is only 2× its input price,
+against gemini's 6×), so caching hits the dominant term.
+
+**But do not book a saving against the $103 estimate.** The original run had the same
+structure and may already have been getting hits — the ledger did not record
+`cached_tokens`, so it is unmeasurable after the fact. `cli.ts` now records
+`cached_prompt_tokens` and `reasoning_tokens` per cell, so the repair run *will* be
+measurable.
+
+**Free actionable improvement:** run all replicates of a seat consecutively rather than
+interleaving seats, so same-prefix cells stay inside the cache TTL. Concurrency 3 (already
+set in the repair config) helps by keeping same-seat cells temporally close.
+
+### Correction to the cost model
+
+`native_prompt_tokens` / `native_completion_tokens` **undercount real billing by 2.48×**
+even on cells with `tool_rounds == 0` (predicted $7.93 vs actual $19.68 across 227 cells).
+Any projection built from those fields is wrong. **`cost_usd` is the only authoritative
+figure.** Ground truth for the repair: 473 ok deepseek cells cost **$51.87 = $0.1097/cell**,
+so a full 936-cell arm is **~$103**.
