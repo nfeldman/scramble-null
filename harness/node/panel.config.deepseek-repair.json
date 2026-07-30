@@ -29,21 +29,34 @@
   "promptFile": "../../adversarial-design-review-panel-deleaded.md",
   "outputDir": "../runs/confirmatory",
   "precedenceFixture": "../controls/NCT01727414-precedence.json",
-  "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
+  "seats": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6"
+  ],
   "replicates": 104,
   "temperature": 1,
-  "concurrency": 3,
+  "concurrency": 6,
   "maxRepairs": 2,
   "expectedOutputTokens": 12000,
   "tools": true,
   "maxToolRounds": 12,
   "latencyClass": "interactive",
   "interactiveReason": "Completes a pre-registered arm whose instrument is pinned to the synchronous chat/completions path the gemini arm already ran on; deepseek-v4-pro has no :batch variant, and switching transports mid-study would change the instrument. Batch is correct for the frontier extension, not for this repair.",
+  "maxConsecutiveFailures": 15,
+  "maxSpendUsd": 80,
   "models": [
     {
       "family": "deepseek/deepseek-v4-pro",
-      "providers": ["streamlake/fp8"],
-      "quantizations": ["fp8"]
+      "providers": [
+        "streamlake/fp8"
+      ],
+      "quantizations": [
+        "fp8"
+      ]
     }
   ]
 }

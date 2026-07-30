@@ -65,17 +65,36 @@ export function extractJson(text: string): string | null {
   return null;
 }
 
-/** Bounded-concurrency map. Preserves input order in the result array. */
+/**
+ * Bounded-concurrency map. Preserves input order in the result array.
+ *
+ * `shouldStop` is the circuit breaker. It is consulted before each new dispatch; returning
+ * a non-null reason stops the pool from starting further work, lets in-flight items finish,
+ * and leaves the remaining result slots empty. Policy lives with the caller, which already
+ * counts failures and spend — this function only decides whether to dispatch.
+ *
+ * Why this exists: the 2026-07-29 confirmatory run kept paying for three downstream stages
+ * after the panelists stage had already failed 269/624 cells to a provider rate limit. There
+ * was no abort path anywhere, so a provider incident burned the entire plan. Over a run
+ * measured in tens of hours a provider incident is close to a coin flip, and "the operator
+ * will notice" is not a control.
+ */
 export async function pool<T, R>(
   items: T[],
   limit: number,
-  fn: (item: T, index: number) => Promise<R>
+  fn: (item: T, index: number) => Promise<R>,
+  shouldStop?: () => string | null
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let cursor = 0;
   const width = Math.max(1, Math.min(limit, items.length));
   const workers = Array.from({ length: width }, async () => {
     for (;;) {
+      // Checked before claiming an item, so a tripped breaker costs at most the cells
+      // already in flight rather than the rest of the plan.
+      if (shouldStop?.()) {
+        return;
+      }
       const i = cursor++;
       if (i >= items.length) {
         return;

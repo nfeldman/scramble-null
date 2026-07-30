@@ -70,6 +70,14 @@ interface Config {
   latencyClass: 'batch' | 'interactive';
   /** Why this run cannot wait for batch. Required when latencyClass is "interactive". */
   interactiveReason?: string;
+  /**
+   * Circuit breaker: stop dispatching after this many CONSECUTIVE cell failures.
+   * Default 15. Consecutive rather than cumulative because transient provider errors are
+   * real and recoverable; a streak means the endpoint has stopped serving.
+   */
+  maxConsecutiveFailures?: number;
+  /** Circuit breaker: stop dispatching once recorded spend for this stage exceeds this. */
+  maxSpendUsd?: number;
   models: ModelSpec[];
 }
 
@@ -618,27 +626,64 @@ async function main(): Promise<number> {
   let done = 0;
   let failed = 0;
   let spend = 0;
+  // --- circuit breaker state ---
+  // CONSECUTIVE, not cumulative. Transient provider errors are real and recoverable — a
+  // measured 1-in-2 xhigh call returned finish_reason=error and its retry succeeded — so a
+  // breaker that trips on total failures would abort healthy runs. A *streak* is the signal
+  // that the endpoint has stopped serving rather than hiccupped.
+  const maxConsecutive = cfgRaw.maxConsecutiveFailures ?? 15;
+  const maxSpend = cfgRaw.maxSpendUsd;
+  let consecutiveFailures = 0;
+  let tripped: string | null = null;
+  const shouldStop = (): string | null => tripped;
+
   console.log('');
-  await pool(todo, cfg.concurrency, async (cell) => {
-    const rec = await runCell(cell, cfg, specs, or, ledger, runOpts);
-    await ledger.append(rec);
-    done++;
-    if (!rec.ok) {
-      failed++;
-    }
-    const cost = (rec as unknown as Record<string, unknown>)['cost_usd'] as number | null;
-    if (typeof cost === 'number') {
-      spend += cost;
-    }
-    const provider = ((rec as unknown as Record<string, unknown>)['provider_name'] as string) ?? '?';
-    console.log(
-      `  ${rec.ok ? 'ok  ' : 'FAIL'} [${String(done).padStart(3)}/${todo.length}] ${cell.cellId.padEnd(40)} ` +
-        `${String(rec.duration_ms).padStart(6)}ms ${usd(cost).padStart(9)} via ${provider}` +
-        `${rec.repairs ? ` repairs=${rec.repairs}` : ''}${rec.ok ? '' : `  ${rec.error_code}: ${rec.error}`}`
-    );
-  });
+  await pool(
+    todo,
+    cfg.concurrency,
+    async (cell) => {
+      const rec = await runCell(cell, cfg, specs, or, ledger, runOpts);
+      await ledger.append(rec);
+      done++;
+      if (!rec.ok) {
+        failed++;
+        consecutiveFailures++;
+        if (consecutiveFailures >= maxConsecutive && !tripped) {
+          tripped = `${consecutiveFailures} consecutive cell failures (limit ${maxConsecutive})`;
+        }
+      } else {
+        consecutiveFailures = 0;
+      }
+      const cost = (rec as unknown as Record<string, unknown>)['cost_usd'] as number | null;
+      if (typeof cost === 'number') {
+        spend += cost;
+      }
+      if (maxSpend !== undefined && spend > maxSpend && !tripped) {
+        tripped = `recorded spend ${usd(spend)} exceeded maxSpendUsd ${usd(maxSpend)}`;
+      }
+      const provider = ((rec as unknown as Record<string, unknown>)['provider_name'] as string) ?? '?';
+      console.log(
+        `  ${rec.ok ? 'ok  ' : 'FAIL'} [${String(done).padStart(3)}/${todo.length}] ${cell.cellId.padEnd(40)} ` +
+          `${String(rec.duration_ms).padStart(6)}ms ${usd(cost).padStart(9)} via ${provider}` +
+          `${rec.repairs ? ` repairs=${rec.repairs}` : ''}${rec.ok ? '' : `  ${rec.error_code}: ${rec.error}`}`
+      );
+    },
+    shouldStop
+  );
 
   console.log(`\n${done - failed}/${todo.length} cells ok${failed ? `, ${failed} failed` : ''}. Spend: ${usd(spend)}`);
+
+  if (tripped) {
+    const undispatched = todo.length - done;
+    console.error(
+      `\n!! CIRCUIT BREAKER TRIPPED — ${tripped}.\n` +
+        `!! Stopped before dispatching ${undispatched} of ${todo.length} cells. Nothing was spent on them.\n` +
+        `!! Cells are resumable: fix the cause, then re-run this stage and only the missing\n` +
+        `!! cells are paid for. If the cause is provider throttling, re-pin "providers" to a\n` +
+        `!! different endpoint before retrying — retrying the same route will fail the same way.\n`
+    );
+    return 1;
+  }
 
   // Only rows with real provenance. A cell whose /generation lookup degraded has
   // provider_name null, which would stringify to "null" and raise a FALSE drift alarm
