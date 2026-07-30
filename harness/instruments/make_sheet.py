@@ -264,6 +264,13 @@ def main() -> int:
                               "Secondary: does self-assigned confidence predict rated materiality?",
                    "items": key}, f, indent=2)
 
+    # Full records of the sampled items, for the public-record verification arm. Gitignored
+    # alongside the KEY: it carries the real/control flag.
+    with open(os.path.join(HERE, "selected.json"), "w", encoding="utf-8") as f:
+        json.dump({"seed": a.seed,
+                   "real": [{k: v for k, v in o.items()} for o in real],
+                   "controls": [{k: v for k, v in o.items()} for o in ctrl]}, f, indent=2)
+
     print(f"pool: {len(pool)} distinct objections (deduped, control doc only)")
     print(f"sheet: {len(items)} items = {len(real)} real + {len(ctrl)} graft controls")
     from collections import Counter

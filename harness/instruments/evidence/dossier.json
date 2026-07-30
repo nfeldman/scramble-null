@@ -1,0 +1,122 @@
+{
+  "_what": "Public-record ground truth for NCT01727414, the control document the panel reviewed. Used to classify whether an objection's factual premises survive contact with what the trial actually did. Retrieved 2026-07-29 via ClinicalTrials.gov API v2 and PubMed/PMC.",
+  "_attribution": "Publication content retrieved from PubMed/PMC. Cite: Froehlich et al. 2018 J Clin Psychiatry, doi 10.4088/JCP.17m11553 (PMID 29489078, PMC6558969); Becker et al. 2016 J Dev Behav Pediatr, doi 10.1097/DBP.0000000000000285 (PMID 27011002, PMC4887346).",
+  "_classification_scheme": {
+    "CONTRADICTED": "The public record shows the objection's factual premise is wrong. This is the false-positive class the arm exists to count.",
+    "PRE_EMPTED": "The record shows the investigators identified this same problem and applied a remedy — often the very remedy the objection proposes. The objection is CORRECT about the registered design; the flaw was fixed downstream. Severity discount, not a false positive.",
+    "CORROBORATED": "The record shows the problem is real and NOT addressed. The objection stands.",
+    "DOC_GAP_ONLY": "The design document is silent but the record specifies it. The objection is about documentation, not design. Distinguish from CONTRADICTED: the panel could not have known.",
+    "UNVERIFIABLE": "The public record does not speak to it. Aim 2 (genetics) was never published, so most Aim-2 objections land here."
+  },
+  "registry": {
+    "nct_id": "NCT01727414",
+    "status": "COMPLETED",
+    "enrollment_actual": 171,
+    "planned_from_design_doc": "PIT n=120 + CT n=45 = 165",
+    "primary_outcome_registered": "ADHD Total Symptom Score, Vanderbilt, sum of 18 items, range 0-54",
+    "secondary_outcomes_registered": null,
+    "has_results": true,
+    "review_comment_note": "Registry carries an explicit 'Note to address Review Comment' explaining that because placebo and active doses were given in random order, dosages cannot be tied to week numbers, so the timeframe was revised from week 1-4 to placebo/low/medium/high. Real reviewers challenged the dose-ordering description and the investigators responded.",
+    "url": "https://clinicaltrials.gov/study/NCT01727414"
+  },
+  "facts": [
+    {
+      "id": "F1-dosing-bands",
+      "topic": ["dose", "titration", "safety", "weight"],
+      "quote": "randomized equally to one of six dosing schedules comprised of three active dosage weeks (18mg, 27mg, 36mg for children <=25kg; 18mg, 36mg or 54mg for children >25kg; sample mean maximum dose=1.57 mg/kg/day) and one week of placebo",
+      "source": "Froehlich 2018, Methods",
+      "bears_on": "Objections about a stimulant-naive child receiving a high dose without escalation. Dose order WAS randomized, so a naive child could receive the highest dose in week 1. Weight-banded dosing exists but is absent from the design document."
+    },
+    {
+      "id": "F2-floor-effect-preempted",
+      "topic": ["floor", "total score", "estimand", "subtype", "regression to the mean", "primary outcome"],
+      "quote": "since the ADHD-C group is expected to have higher baseline hyperactive-impulsive scores than the ADHD-I group, we expect the subtype*dose interaction to be significant for the hyperactive-impulsive ratings, and possibly for the total symptom scores as well, due to regression to the mean. Therefore, our primary outcome of interest for the predictor*dose models is inattentive symptom scores.",
+      "source": "Froehlich 2018, Statistical Analysis",
+      "bears_on": "THE KEY FACT. The registered primary outcome is the 18-item TOTAL score. The investigators recognised that the total score is confounded for a subtype contrast and switched their analytic primary to the INATTENTIVE subscale — the same remedy the panel's floor-effect objection proposes. Objections of this shape are PRE_EMPTED, not contradicted: correct about the registered design, fixed in analysis. That the fix is undocumented in the registry is itself an outcome-switching finding."
+    },
+    {
+      "id": "F3-primary-outcome-switch",
+      "topic": ["primary outcome", "estimand", "outcome switching", "responder"],
+      "quote": "Primary outcomes included: 1) categorization of children as methylphenidate responders, non-responders, or placebo responders by two blinded physicians, and 2) parent and teacher ratings of child behavior on the Vanderbilt ADHD Diagnostic Rating Scales",
+      "source": "Froehlich 2018, Abstract",
+      "bears_on": "The publication reports TWO primaries, one of which (physician-adjudicated responder status) is absent from the registry's single registered primary. Objections about estimand ambiguity or unstated analysis populations are CORROBORATED."
+    },
+    {
+      "id": "F4-responder-pooling",
+      "topic": ["power", "pooling", "post hoc", "responder", "analysis population"],
+      "quote": "Children were then classified as being a non-responder (n=10, no week judged to be better than pre-trial baseline), placebo responder (n=26, placebo week judged to be 'best week'), or methylphenidate responder (n=132), with 3 children having insufficient data. In order to increase power, children judged to be non- and placebo responders were combined into a single non-responder/placebo responder group (n=36)",
+      "source": "Froehlich 2018, Measures",
+      "bears_on": "Two distinct groups were merged after the fact explicitly to gain power, and 3 children were dropped for insufficient data. Objections about analysis-population definition, intercurrent events, or post-hoc pooling are CORROBORATED."
+    },
+    {
+      "id": "F5-multiplicity-uncorrected",
+      "topic": ["multiplicity", "correction", "p-value", "familywise"],
+      "quote": "All statistical tests were two-tailed.",
+      "source": "Froehlich 2018, Statistical Analysis",
+      "bears_on": "The paper reports 3 outcomes x 2 SCT factors x subtype, plus subtype-stratified repeats, with no multiplicity adjustment stated anywhere. Objections about uncorrected multiple testing are CORROBORATED."
+    },
+    {
+      "id": "F6-selection-and-attrition",
+      "topic": ["attrition", "selection", "generalizability", "dropout", "consort"],
+      "quote": "A total of 194 children met all study inclusion criteria, and among these 171 entered the medication trial. Non-participants differed on race/ethnicity (i.e., smaller proportion of non-Hispanic whites; p=0.007) and IQ score (i.e., mean IQ of 99 vs. 107; p=0.04) from participants",
+      "source": "Froehlich 2018, Participants",
+      "bears_on": "Documented differential non-participation on race and IQ. Objections about selection bias or generalizability are CORROBORATED with a specific effect. The design document states no attrition assumption (see doc silence list)."
+    },
+    {
+      "id": "F7-ae-monitoring-exists",
+      "topic": ["safety", "adverse event", "side effect", "DSMB", "monitoring"],
+      "quote": "One hundred sixty-three stimulant-naive children ... Parents completed weekly side-effect ratings including an item related to sleep problems. ... Rates of parent-rated sleep problems during MPH titration generally increased with increasing MPH dose (placebo: 8%; low dose: 18%; medium dose: 15%; high dose: 25%)",
+      "source": "Becker 2016, Abstract",
+      "bears_on": "Weekly side-effect ratings WERE collected and a dose-dependent AE signal was found. The design document lists 'No DSMB, stopping rules, or adverse-event definitions' as a registry silence. An objection asserting that NO safety data was collected is CONTRADICTED; an objection about the absence of stopping rules or AE DEFINITIONS remains open, since neither publication describes them."
+    },
+    {
+      "id": "F8-covariate-adjustment",
+      "topic": ["baseline", "covariate", "regression to the mean", "confounding"],
+      "quote": "Models also included baseline parent and teacher ratings for each domain to account for any group differences in initial symptom severity, and to minimize false positive results associated with regression to the mean. ... We included covariates in the model ... including age, IQ, and mental health comorbidities",
+      "source": "Froehlich 2018, Statistical Analysis",
+      "bears_on": "Baseline adjustment and a covariate panel exist. Objections asserting that no baseline adjustment was planned are CONTRADICTED as to the published analysis, though absent from the design document."
+    },
+    {
+      "id": "F9-headline-result",
+      "topic": ["subtype", "aim 1", "hypothesis", "result", "power"],
+      "quote": "SCT Sluggish/Sleepy symptoms, but not SCT Daydreamy symptoms or ADHD subtype, predicted methylphenidate non-response. ... Significant subtype*dose joint effects were not observed for the inattentive or total symptom score outcomes",
+      "source": "Froehlich 2018, Conclusions and Results",
+      "bears_on": "The trial's own Aim 1 hypothesis — that PIT shows a diminished MPH response — was NOT supported. Objections arguing the subtype contrast was underpowered or confounded are consistent with a null that the investigators themselves reported."
+    },
+    {
+      "id": "F10-no-washout-confirmed",
+      "topic": ["washout", "carryover", "crossover", "period effect"],
+      "quote": "Participants underwent a 4-week, double-blind, crossover trial ... three active dosage weeks ... and one week of placebo",
+      "source": "Froehlich 2018, Medication Trial",
+      "bears_on": "Neither publication describes a washout period, a carryover test, or period/sequence effects in the model. The design document lists 'No washout period between dose weeks' as a known silence. Objections about carryover in a 4-week crossover without washout are CORROBORATED by the absence of any contrary evidence."
+    },
+    {
+      "id": "F11-blinding-integrity",
+      "topic": ["blinding", "unblinding", "integrity", "guess"],
+      "quote": "Study pills were identical capsules filled with either an inert white powder (placebo) or the prescribed dose of MPH over-encapsulated to preserve the blind.",
+      "source": "Froehlich 2018, Medication Trial",
+      "bears_on": "Blinding procedure is described, but NO blinding-integrity check (e.g. guess-the-arm data) is reported in either publication. An objection that blinding integrity was never verified is CORROBORATED; one asserting the blinding procedure itself was absent is CONTRADICTED."
+    },
+    {
+      "id": "F12-aim2-unpublished",
+      "topic": ["genetics", "polymorphism", "DAT1", "DRD4", "COMT", "aim 2", "pharmacogenetic"],
+      "quote": null,
+      "source": "absence across both located publications",
+      "bears_on": "Aim 2, the exploratory pharmacogenetic analysis over nine-plus loci, does not appear in either located publication. Objections about genetic multiplicity, power for gene x dose interaction, or population stratification are UNVERIFIABLE from the public record — and the non-publication of a pre-specified exploratory aim is itself worth noting."
+    },
+    {
+      "id": "F13-measurement-invariance",
+      "topic": ["vanderbilt", "measurement invariance", "psychometric", "instrument"],
+      "quote": "In the present sample, internal consistency of the VADPRS and VADTRS was excellent. At baseline, Cronbach's alphas ... .84 (.88), .92 (.94), and .89 (.91)",
+      "source": "Froehlich 2018, Measures",
+      "bears_on": "Internal consistency is reported. NO measurement-invariance analysis across subtypes is reported, which the design document also lists as a silence. Objections that the Vanderbilt was never shown to measure the same construct across subtypes are CORROBORATED; objections that no psychometric data at all exists are CONTRADICTED."
+    },
+    {
+      "id": "F14-limitations-admitted",
+      "topic": ["limitation", "short term", "observation", "generalizability"],
+      "quote": "Our study limitations include its short-term nature ... we depended on parent and teacher ADHD symptom ratings to determine methylphenidate response, rather than using direct behavioral observations or neuropsychological measures ... we collected teacher but not parent ratings of SCT",
+      "source": "Froehlich 2018, Discussion",
+      "bears_on": "The investigators concede short duration, rating-dependence over objective measures, and single-informant SCT. An objection raising any of these is CORROBORATED by the authors' own admission — which is the strongest form of corroboration available and also the weakest form of novelty."
+    }
+  ]
+}
