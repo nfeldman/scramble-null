@@ -1,5 +1,13 @@
 # Next steps — locked plan
 
+> **SUPERSEDED IN PART, 2026-07-30.** The deepseek arm was repaired and completed (95 pairs,
+> floor 73). The pre-registered primary returned **DiD = -0.019, p = 0.674 — the hypothesis is
+> FALSIFIED**, not merely unsupported. deepseek's real-vs-scramble gap is exactly 0.000
+> (35/95 both ways); the exploratory +0.40 that motivated the study was noise at n=5.
+> **Neither model discriminates.** §2 (the repair) is DONE. §3 and §4 below were contingent on
+> a discriminator existing, and it does not — read them as answered, not pending. What replaces
+> them is at the end of this file.
+
 **Written 2026-07-29, after the confirmatory run returned INCONCLUSIVE and a five-lens
 adversarial review (40 findings, 21 surviving blind refutation) rejected the first repair
 plan.** This file exists so a fresh session does not have to re-derive any of it. Where a
@@ -383,3 +391,45 @@ even on cells with `tool_rounds == 0` (predicted $7.93 vs actual $19.68 across 2
 Any projection built from those fields is wrong. **`cost_usd` is the only authoritative
 figure.** Ground truth for the repair: 473 ok deepseek cells cost **$51.87 = $0.1097/cell**,
 so a full 936-cell arm is **~$103**.
+
+
+---
+
+## 10. What replaces steps 2 and 3  *(written 2026-07-30, after the result)*
+
+The crossed-adjudicator arm (§3) and the frontier extension (§4) were both gated on "if a
+candidate discriminates." The primary study has now answered that at n=95 for both models in
+the roster: **no candidate discriminates.** Buying either arm to look for a discriminator would
+be buying a question that has been answered.
+
+**Do not run §3 or §4 as written.** Specifically:
+
+- The crossed adjudicator was designed to isolate whether discrimination is a property of the
+  ADJUDICATOR or of the panelists feeding it. With zero discrimination in either model, there
+  is no effect to localise.
+- The frontier extension was designed to test whether a stronger model discriminates. That is
+  still an open question in principle — opus-4.8 and gpt-5.5 were never run — but it is now a
+  much weaker bet: two frontier models from different labs both failed, so "a better model
+  fixes it" is the hypothesis with the worse prior.
+
+**What is worth running instead, cheapest first:**
+
+1. **§12-removed arm.** Give the panel the control document with its own disclosed-gap list
+   deleted. 43.5% of the corpus cites §12 as its locus; if those objections vanish, the panel
+   was reading the list rather than the protocol. One config change, one panelist stage
+   (~$80), and it settles the largest open question about what the pipeline is actually doing.
+   This is now the highest-value run available.
+2. **Objection rating sheet** (`instruments/`). Built, blind-verified, 30 items. Needs one
+   trialist for ~45 minutes. It addresses the founding question, which the scramble null never
+   did.
+3. **A graded scramble** — 0/25/50/100% corruption — is now MORE interesting than it was, not
+   less. The earlier reason to skip it was that gemini sits at ceiling (0.93) and would produce
+   a flat line. But deepseek sits at 0.37, off both floor and ceiling, so a dose-response curve
+   through it would show whether ANY corruption level moves the composition step. If the curve
+   is flat there too, the step is not reading content at all, at any level.
+
+**What the negative result does NOT license.** It does not mean the panel is worthless — the
+objections' factual premises survived the public record with zero contradictions, and the
+floor-effect argument matched what the real investigators independently did. It means the
+COMPOSITION step — the part that decides whether objections stack into a fatal path — is not
+discriminating, in either model tested.
