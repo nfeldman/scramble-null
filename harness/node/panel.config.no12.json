@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "§12 ABLATION. Same instrument as the confirmatory run in every element except the study",
+    "document, which has its own disclosed-gap list (§12) removed by tools/make_no12.py.",
+    "",
+    "THE TEST. 43.5% of the 4,064-objection confirmatory corpus cites §12 as its own locus —",
+    "the text the objection points at IS the document's admission that something is missing.",
+    "Strongly model-dependent: deepseek 58.5%, gemini 29.3%. The gaps themselves do not go",
+    "away when the list does; the document still specifies no washout, no estimand, no power",
+    "justification. So if the disclosed-silence objections COLLAPSE, the panel was reading the",
+    "list; if they PERSIST, it was reading the protocol.",
+    "",
+    "Panelists stage ONLY. The question is about which objections get raised, not about",
+    "adjudication, so null-arguer and the two adjudicator stages are not needed and not run.",
+    "n=20 replicates x 6 seats x 2 models = 240 cells, ample to estimate a proportion against",
+    "baselines of 58.5% and 29.3%.",
+    "",
+    "Separate outputDir, and doc_sha differs (0c6b0909 -> d530741f), so this cannot contaminate",
+    "runs/confirmatory — every analysis tool in this repo filters on doc_sha."
+  ],
+  "studyDocument": "../controls/NCT01727414-design-no12.md",
+  "promptFile": "../../adversarial-design-review-panel-deleaded.md",
+  "outputDir": "../runs/no12-ablation",
+  "precedenceFixture": "../controls/NCT01727414-precedence.json",
+  "seats": ["P1", "P2", "P3", "P4", "P5", "P6"],
+  "replicates": 20,
+  "temperature": 1,
+  "concurrency": 6,
+  "maxRepairs": 2,
+  "expectedOutputTokens": 12000,
+  "tools": true,
+  "maxToolRounds": 12,
+  "latencyClass": "interactive",
+  "interactiveReason": "Ablation whose comparator arm ran on the synchronous chat/completions path; deepseek has no :batch variant, and switching transports would add a second difference to a one-variable comparison.",
+  "maxConsecutiveFailures": 15,
+  "maxSpendUsd": 60,
+  "models": [
+    { "family": "deepseek/deepseek-v4-pro", "providers": ["streamlake/fp8"], "quantizations": ["fp8"] },
+    { "family": "google/gemini-3.1-pro-preview", "providers": ["google-ai-studio"] }
+  ]
+}
