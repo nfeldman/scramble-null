@@ -52,7 +52,7 @@
    <div style="max-width:640px;">
     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">Four stages, and the fourth one runs twice</h2>
     <p style="margin:0 0 18px;">Panels are sliced by replicate rather than re-read k times, which is what makes k verdicts a sampling distribution instead of k opinions about the same conversation. So the headline output is a verdict <em>distribution</em> with an entropy attached, not a verdict.</p>
-    <p style="margin:0;">The control arm changes exactly one thing: which mechanism sits on which locus. Same adjudicator, same frozen prompt, same document hash.</p>
+    <p style="margin:0;">The control arm changes the pairing between each objection and its mechanism fields. The adjudicator and prompt are held fixed, and both arms come from the same panelist pool.</p>
    </div>
   </section>
 
@@ -83,7 +83,7 @@
    </div>
    <div style="max-width:640px;">
     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">The scramble is a derangement, and there's a tidy way to do it</h2>
-    <p style="margin:0;">Every item needs a donor that isn't itself. The lazy way is to shuffle and retry until nothing drew its own index, which is a loop with no upper bound. The better way: build one random cycle over the indices and send each index to its successor. Nothing can land on itself, and it's one pass.</p>
+    <p style="margin:0;">Every item needs a donor other than itself. A single random cycle supplies one directly: send each index to its successor, with the last wrapping to the first.</p>
    </div>
   </section>
 
@@ -135,7 +135,7 @@ def scramble(items, mechanism_fields, seed=0):
 
   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:28px;">
    <div></div>
-   <p style="margin:0;max-width:640px;font-size:18px;color:#4A4438;">The scramble <em>is</em> detectable in principle — an ethics mechanism bolted onto the power section doesn't cohere, and saying so out loud is the whole point. That isn't a weakness in the control. Noticing is the behaviour that would have passed.</p>
+   <p style="margin:0;max-width:640px;font-size:18px;color:#4A4438;">The scramble should be detectable when a donor mechanism conflicts with its new target. Some grafts can remain coherent by accident, which is why a qualified reader should rate a sample before the arm is called a known-answer control.</p>
   </div>
 
   <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
@@ -144,9 +144,9 @@ def scramble(items, mechanism_fields, seed=0):
     <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Fisher's exact, because the counts are single digits by construction.</div>
    </div>
    <div style="max-width:640px;">
-    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">Why the null was necessary rather than nice</h2>
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">What the scramble measures</h2>
     <p style="margin:0 0 18px;">Given twenty objections, the number of subsets that could "align" is astronomical. There is no null distribution to judge <em>these four line up</em> against, and a model asked whether holes line up will find a way to say yes. It is a question that rewards invention.</p>
-    <p style="margin:0;">So the control runs the same adjudicator over objections whose mechanisms have been grafted onto each other's loci. Surface form intact, alignment destroyed. If it finds fatal paths at the same rate, it's a story generator and its composites carry no information — no matter how good the stories are.</p>
+    <p style="margin:0;">The control runs the same adjudicator over objections whose mechanism fields have been reassigned. If the positive rate barely changes, the pipeline has not shown that its verdict depends on the original target–mechanism alignment. That does not establish that every original objection is worthless or every scrambled pool is incoherent.</p>
    </div>
   </section>
 
@@ -175,7 +175,7 @@ def scramble(items, mechanism_fields, seed=0):
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">§ 05</div>
     <div style="max-width:640px;">
      <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 22px;">Pre-registered before the data existed</h2>
-     <p style="margin:0;">Hypotheses, primary endpoint, test, α, seed, permutation count and completion floor were all fixed in advance. Both arms cleared the floor. The analysis script was committed before any data and verified byte-identical when it ran — which is the only reason the numbers on the findings page are worth anything.</p>
+     <p style="margin:0;">Hypotheses, primary endpoint, test, α, seed, permutation count and completion floor were fixed in advance. Both arms cleared the floor. The current analysis script matches its pre-data version.</p>
     </div>
    </div>
    <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:38px;">

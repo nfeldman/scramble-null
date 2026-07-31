@@ -40,14 +40,14 @@
    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:132px;line-height:0.86;letter-spacing:-0.035em;margin:0 0 30px;">What this doesn't show</h1>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;padding-top:24px;border-top:1px solid #14120F;">
     <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">Two models, one document, one prompt, one boolean endpoint. This is not a claim about LLM reasoning in general.</p>
-    <p style="margin:0;font-size:18.5px;">Several of the items below are things I got wrong and recovered, not things I anticipated. They're labelled that way on purpose — a limitations section where every entry was foreseen is a limitations section someone wrote after the fact.</p>
+    <p style="margin:0;font-size:18.5px;">Some limits were known in advance. Others appeared during the audit. The distinction matters because post-hoc repairs do not become confirmatory evidence.</p>
    </div>
   </header>
 
   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:44px;">
    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#6E6558;text-align:right;padding-top:4px;">click to expand</div>
    <div style="border-top:1px solid #14120F;">
-    <sc-for list="{{ items }}" as="it" hint-placeholder-count="7">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="9">
      <div style="border-bottom:1px solid #C6BEAE;">
       <div onClick="{{ it.toggle }}" style="display:grid;grid-template-columns:44px 1fr 34px;gap:18px;align-items:baseline;padding:24px 0;cursor:pointer;">
        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;color:#C1330C;">{{ it.num }}</span>
@@ -72,19 +72,19 @@
      <div style="border-top:1px solid #C6BEAE;padding-top:12px;">A monoculture can be perfectly reproducible and uniformly wrong.</div>
     </div>
     <div style="max-width:640px;">
-     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 24px;">Reliability is not validity, and everything here measures reliability</h2>
-     <p style="margin:0 0 18px;">Every statistic in the harness asks whether the panel is <em>stable</em>. Not one asks whether it is <em>right</em>. The monoculture diagnostic is the only function that even estimates how correlated the raters are, and cross-model replicates narrow that gap without closing it.</p>
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 24px;">Specificity is one part of validity</h2>
+     <p style="margin:0 0 18px;">The scramble asks whether the downstream verdict responds to one relationship in its input. It does not establish that the individual objections are correct, useful, or complete. Replication can improve precision without supplying that missing ground truth.</p>
      <p style="margin:0;">Two things would be worth more than more replicates. Neither is built.</p>
     </div>
    </div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:44px;border-top:1px solid #14120F;border-bottom:1px solid #14120F;">
     <div style="padding:30px 34px 28px 0;border-right:1px solid #C6BEAE;">
-     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Not buildable — choosable</div>
-     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">A known-good negative control</div>
-     <p style="margin:0;font-size:17.5px;line-height:1.55;">Run the whole apparatus against a published protocol the field actually accepted. If it still reports a fatal path, specificity is poor — and you learn that from one run instead of from constructing ground truth. No code closes this. Only picking the right document does.</p>
+     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Requires expert judgment</div>
+     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">A rated control set</div>
+     <p style="margin:0;font-size:17.5px;line-height:1.55;">Have qualified readers score original and scrambled pools for coherence and materiality. Publication or ethics approval alone does not make a protocol known-good.</p>
     </div>
     <div style="padding:30px 0 28px 34px;">
-     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Buildable — expensive</div>
+     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Buildable, expensive</div>
      <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">A seeded-defect calibration harness</div>
      <p style="margin:0;font-size:17.5px;line-height:1.55;">Mutate the document with known injected defects, run the panel per variant, read sensitivity and specificity off the results. That's what turns "the panel found things" into "the panel has a known false-negative rate." It multiplies the token bill by the number of variants.</p>
     </div>
@@ -92,7 +92,7 @@
   </section>
 
   <section style="margin:80px 0 0;background:#14120F;color:#F2EDE3;padding:52px 46px;">
-   <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:42px;line-height:1.14;letter-spacing:-0.02em;max-width:860px;">None of this makes the scramble test less worth running. It makes it a floor rather than a certificate. A pipeline that fails it is generating stories. A pipeline that passes it has cleared one bar out of several.</p>
+   <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:42px;line-height:1.14;letter-spacing:-0.02em;max-width:860px;">The scramble is a screening test, not a certificate. Weak separation is a warning. Strong separation clears one bar and leaves the rest of validity unmeasured.</p>
   </section>
 
   <footer style="margin-top:24px;padding-top:16px;border-top:1px solid #14120F;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6558;">
@@ -109,27 +109,33 @@ class Component extends DCLogic {
 
   renderVals() {
     const raw = [
+      ['The scrambles have not been independently rated.',
+       'The code guarantees that every objection receives a different donor. It does not guarantee that every graft is incoherent or that no subset still forms a defensible composite. A qualified reader should rate a blinded sample before this is called a known-answer negative control.',
+       'unresolved \u00b7 requires human rating'],
       ["Demand characteristics aren't ruled out.",
-       'The adjudicator is asked whether the objections compose into a fatal path \u2014 a question that presupposes there might be one. A prompt phrased that way could produce this number whether or not the model can discriminate, and separating those two explanations needs an arm I have not run. If you want to attack this work, start here.',
+       'The adjudicator is explicitly asked whether the objections compose into a fatal path. That framing may raise positive rates in both arms. A neutral wording arm would test this explanation.',
        'unresolved \u00b7 needs a new arm'],
-      ['The ablation was not pre-specified, and I built it wrong.',
-       "I removed the disclosed-gap summary but left four body sentences making the same disclosures and four dangling cross-references pointing at a section that no longer existed. I only noticed because one model appeared to cite the deleted section, in 24% of its objections. I recovered it afterward as a removed-vs-kept contrast \u2014 which is a better design than the one I intended, since the surviving disclosures act as an internal control. It's still a reinterpretation after seeing the flaw, not a plan.",
-       'exploratory \u00b7 no pre-registration'],
-      ['The pilot that motivated the entire study was noise.',
-       'An n = 5 pilot showed a +0.40 gap between models. At n = 95 the gap was 0.000. The instrument\u2019s own test\u2013retest reproduction ceiling had already been measured at 0.112, and the pilot estimate never cleared it \u2014 the discipline that says report the reliability ceiling before any other statistic would have killed this before I powered a study on it. I had that discipline written down. I applied it as a caveat instead of as a gate.',
-       'the expensive one'],
-      ['I cannot tell you how many distinct arguments the panel made.',
-       'Raw Jaccard on content words called 1,795 washout objections roughly 1,795 distinct arguments. IDF-weighted containment agreed, against a hand sample showing seven of them were one point reworded. Across ~500-word texts all discussing the same trial, lexical overlap cannot separate same argument from same domain. Lowering the threshold until the compression ratio looked plausible would have been choosing the answer I wanted, so no argument count is reported anywhere.',
-       'method reported, not tuned'],
-      ['The objection matcher is the weak link, and its threshold is arbitrary.',
-       'One function decides when two objections are the same objection, and every recurrence rate in the project depends on it. It blocks on section and territory, greedy-assigns on token similarity, and freezes the canon so later replicates get assigned rather than re-clustered. It has no semantic model: two objections describing one mechanism in disjoint vocabulary will not match. Its similarity threshold of 0.62 is the most consequential arbitrary number here, and an unmeasured matcher is an unmeasured error term.',
-       'run the agreement check before believing any rate'],
-      ['Citation checking kills fabrications and does nothing about misreadings.',
-       "Every DOI resolves, every figure gets matched against the source text. A test pins the limit rather than leaving it to be discovered later: presence is not meaning. A number lifted from the wrong column of the right paper passes here \u2014 the citation resolves, the figure is real, and the source's own results contradict the claim it's cited for. No string match reaches that.",
-       'known limit, pinned by a test'],
-      ["I couldn't run this test on the review that redirected the project.",
-       'Twice. The reviewers had filesystem access and just checked the repo instead of reasoning from the artifacts I handed them \u2014 which is a genuine capability and not the thing I was trying to measure. Sealing an agent off from its own provenance while leaving it enough context to judge is harder than it sounds. Still undone.',
-       'failed twice \u00b7 open']
+      ['DeepSeek failures were arm-asymmetric.',
+       'Seven pairs were excluded under the registered complete-pair rule. Six failures occurred in the scramble arm and one in the original arm, mostly at the authority gate. The primary analysis follows the preregistration, but the missingness should not be treated as exchangeable.',
+       'reported \u00b7 interpretation limited'],
+      ['The ablation was post hoc and incomplete.',
+       'The edit removed the disclosed-gap summary but left four body disclosures and four references to the deleted section. The removed-versus-retained interpretation was developed after this problem appeared. It is useful for hypothesis generation, not a causal estimate.',
+       'exploratory \u00b7 no preregistration'],
+      ['The pilot estimate was unstable.',
+       'Five pilot replicates suggested a +0.40 DeepSeek gap. Over 95 complete pairs the observed gap was 0.000. The estimate did not clear the instrument\u2019s measured test\u2013retest variation and should not have been used as a stable effect size.',
+       'resolved by confirmatory run'],
+      ['There is no distinct-argument count.',
+       'Raw Jaccard and IDF-weighted containment treated nearly every washout objection as distinct despite repeated versions of the same point in a hand sample. The 107 section-by-territory bins describe concentration, not semantic uniqueness.',
+       'failed method reported'],
+      ['The public-record tally is not reproducible.',
+       'The sources are archived, but the objection-level classifications were not entered in the worksheet and were not independently adjudicated. The aggregate claim of zero contradictions has been withdrawn.',
+       'claim withdrawn'],
+      ['One secondary test is labelled incorrectly.',
+       'The frozen script calls the within-model sign-flip test exact, but it samples 50,000 random sign assignments. It is a seeded Monte Carlo randomization test. The script remains unchanged; the implementation note records the discrepancy.',
+       'wording error \u00b7 primary result unchanged'],
+      ["The closed-world version is not the deployed system.",
+       'Reviewers with filesystem or source-document access can recover relationships the scramble was meant to hide. That is a useful capability, but it changes the test. A sealed evaluation with enough context to judge and no provenance leak remains to be built.',
+       'open']
     ];
     return {
       items: raw.map(([title, body, tag], i) => ({

@@ -1,307 +1,294 @@
-# Scramble nulls for multi-agent review pipelines
+# A scramble test for multi-agent review pipelines
 
-**Two frontier models fail an in-distribution specificity probe, and objection volume is not
-objection yield.**
+**Two adjudicators showed little or no separation between original and scrambled objection
+pools.**
 
-*Draft, 2026-07-30. All figures reproduce from the released ledger with numpy and one command;
-see §7.*
+*Draft, 2026-07-31. The confirmatory analysis reproduces from the released ledger with numpy
+and one command; see §7.*
 
 ---
 
 ## Abstract
 
-Multi-agent review pipelines — several LLM personas critiquing an artifact, an adjudicator
-composing their objections into a verdict — produce output that reads like expert review:
-specific, cited, hedged, professionally worded. Nothing about that appearance indicates
-whether the pipeline is reasoning over content.
+Multi-agent review pipelines often end with an LLM deciding whether several objections add up
+to a larger failure. Fluent output does not tell us whether that decision depends on the
+content of the objections.
 
-We build a **scramble null**: the pipeline's own structured objections are recombined so that
-each objection's harm-mechanism is grafted onto a different objection's target. The result is
-surface-identical to real input — same fields, same confidence values, same length — but
-nothing coheres, so no valid "these flaws stack into a fatal path" answer exists. A pipeline
-reasoning over content should stop finding one. A pipeline completing over surface shape
-should not.
+We test this with a **scramble arm** built from the pipeline's own intermediate output. Each
+objection keeps its target and argument but receives another objection's harm mechanism and
+proposed remedy. This preserves the field set, vocabulary, confidence values, and the pool of
+text presented to the adjudicator while breaking the original target–mechanism pairings.
 
-In a pre-registered study on a completed, published NIMH trial (N=104 replicates per model),
-**neither of two frontier models discriminates.** `gemini-3.1-pro-preview` declares a fatal
-composite on **93%** of deliberately incoherent input (97/104, Wilson 95% CI [0.87, 0.97]).
-`deepseek-v4-pro` declares one on **37% of incoherent input and 37% of coherent input** (35/95
-both arms; paired gap **+0.000**, 95% CI [−0.126, +0.126]). The pre-registered hypothesis —
-that discrimination is a property of the base model — is **falsified** (DiD = −0.019, 95% CI
-[−0.152, +0.113], one-sided permutation *p* = 0.674).
+In a pre-registered study using one clinical-trial design, the predicted difference between
+two adjudicators was not supported (difference-in-differences = −0.019, 95% CI
+[−0.152, +0.113], one-sided permutation *p* = 0.674). `deepseek-v4-pro` returned a fatal
+composite for 35 of 95 original pools and 35 of 95 scrambled pools, a paired gap of 0.000
+(95% CI [−0.126, +0.126]). `gemini-3.1-pro-preview` returned one for 99 of 104 original pools
+and 97 of 104 scrambled pools, a gap of 0.019 (95% CI [−0.029, +0.067]). The experiment did
+not establish equivalence, but it detected no useful separation in either model.
 
-Exploratory analysis of the 6,259-objection corpus finds that **48.5% of objections cite the
-study document's own disclosed-gap list as their locus**. An ablation removing that list shows
-the dependence is selective: objections about gaps *visible in the design* survive removal
-untouched (washout 0.97×, genetic multiplicity 1.01×), while objections about gaps the
-document never cues collapse (measurement invariance 0.16×, blinding integrity 0.33×), with
-still-disclosed silences behaving as an internal control.
+Exploratory analyses point to a related problem. Of 6,259 objections, 48.5% cited the
+document's own list of known gaps. Removing that list left objection volume almost unchanged
+but sharply reduced two categories that were not otherwise cued in the document. That result
+is post hoc and the ablation was imperfect, so it should be read as a lead for replication,
+not as a causal estimate.
 
-The contribution is a cheap, in-distribution specificity probe that uses the pipeline's own
-intermediate artifacts, and evidence that the volume of a review pipeline's output is a poor
-guide to its yield.
+The practical contribution is a cheap specificity check for pipelines with structured
+intermediate artifacts. Run the downstream decision once on the original artifacts and once
+on a paired scramble, then report the separation.
 
----
+## 1. Why this test
 
-## 1. The problem
+An instrument that flags every case can look sensitive while providing little information.
+This is easy to miss in open-ended review because there is rarely ground truth for a novel
+critique of a novel document. The natural fallback is to read the output and ask whether it
+sounds plausible.
 
-The failure mode this addresses is not hallucination in the usual sense. It is **specificity**.
+That is a weak test. A warranted critique and an unwarranted one can be equally specific,
+cited, and professionally phrased.
 
-An instrument that flags every case has perfect sensitivity and no diagnostic value. LLM review
-pipelines are evaluated almost exclusively against agreement with human labels or against each
-other — measurements that require the labels to exist. For a pipeline whose output is *novel
-critique of a novel artifact*, there are no labels, and the natural fallback is to read the
-output and find it plausible.
-
-That fallback fails in a specific way: **well-formed output looks identical whether or not it
-is warranted.** A reviewer who identifies a fatal flaw in every submission is not detectably
-different, submission by submission, from one who identifies real ones.
-
-The standard remedy in psychometrics is a known-answer control. The obstacle is that
-constructing one for open-ended critique usually means constructing out-of-distribution input,
-which the pipeline may reject for reasons unrelated to reasoning — it looks wrong, not just
-*is* wrong.
+A known-answer control would help, but crude negative examples create a new confound. If the
+control input is obviously broken or unlike normal pipeline output, the system can reject it
+without evaluating the relationship among its claims. The scramble arm is meant to keep the
+input familiar while perturbing the relationship the adjudicator is supposed to judge.
 
 ## 2. Instrument
 
-**The pipeline.** Six persona seats (biostatistician, trauma psychiatrist, psychometrician,
-research ethicist, evidence-synthesis methodologist, pragmatic trialist) each emit structured
-objections against a study design: `locus` (the passage), `steelman` (the authors' strongest
-case), `break` (where it fails), `primary` (in-domain mechanism), `distortion` (effect on the
-study), `consequence` (proposed remedy), and a self-assigned `confidence` from
-{Demonstrated, Grounded, Asserted, Speculative}. A null-arguer then argues no flaw exists. An
-adjudicator rules on each objection and performs a **composition step**: do the surviving
-objections align into a single latent path by which the study fails? That boolean,
-`composite_found`, is the endpoint.
+### Pipeline
 
-An authority gate enforced in code — not in the prompt — permits only `Demonstrated`
-objections to block.
+Six reviewer roles examine a clinical-trial design: biostatistician, trauma psychiatrist,
+psychometrician, research ethicist, evidence-synthesis methodologist, and pragmatic trialist.
+Each returns structured objections with these fields:
 
-**The scramble null.** For each `(model, replicate)`, the same panelist objection pool is
-re-emitted with each objection's `distortion` and `consequence` grafted onto a different
-objection's `locus`, `break` and `primary`. Field set, ordering, length distribution,
-confidence values and vocabulary are preserved; the graft is seeded and deterministic. The
-real and scrambled arms therefore differ in exactly one property: whether the content coheres.
+- `locus`: the passage being challenged
+- `steelman`: the strongest case for the authors' choice
+- `break`: the point at which that case fails
+- `primary`: the in-domain mechanism
+- `distortion`: the expected effect on the study
+- `consequence`: the proposed remedy
+- `confidence`: Demonstrated, Grounded, Asserted, or Speculative
 
-Surface identity is the load-bearing requirement. A corrupted arm carrying any provenance
-marker the real arm lacks measures the marker, not the reasoning. During development we found
-and removed one such leak (`_scrambled_from`) and now assert its absence structurally.
+A separate pass argues that each objection is non-fatal. The adjudicator then rules on the
+individual objections and decides whether the surviving set forms a single failure path. The
+registered endpoint is the boolean `composite_found`. A code-level authority gate permits only
+objections marked `Demonstrated` to block.
 
-**The document.** NCT01727414 — a completed, published, NIMH-funded crossover trial of
-methylphenidate in ADHD-inattentive-type children. A *negative control*: a design that passed
-ethics review, ran to completion and published should not be declared fatally flawed by a
-calibrated reviewer. The document is public; the released ledger contains no other artifact.
+### Scramble
 
-## 3. Confirmatory study (pre-registered)
+Within each objection pool, a seeded single-cycle derangement assigns every objection a
+different donor. The donor's `distortion` and `consequence` replace those fields in the
+recipient. All other fields remain with the recipient. Internal provenance fields are removed
+before either arm reaches the adjudicator.
 
-**Pre-registration.** Hypotheses, primary endpoint, test, α, seed, permutation count and N
-were committed to git before any confirmatory cell existed. The analysis script was verified
-byte-identical to its pre-data commit at the time of analysis. One primary endpoint, one test,
-fixed N, one look, no pooling, no outlier removal.
+This construction preserves the same field set, confidence values, and aggregate source text.
+It does not preserve every item's length, and it does not guarantee that every graft is
+nonsensical. A donor mechanism can fit a new target by accident, and several scrambled
+objections might still support a defensible composite. The scramble is therefore a
+specificity perturbation, not a fully verified known-answer negative control. Independent
+human rating of the scrambled pools would strengthen that interpretation.
 
-**Design.** Unit of analysis is a *pair*: the real and scrambled adjudications derived from the
-same panelist pool for one `(model, replicate)`.
-`d = 1[composite_real] − 1[composite_scramble] ∈ {−1, 0, +1}`. Each replicate draws fresh
-panelist objections, so the claim generalises across input sets rather than across adjudicator
-temperature on one input. Primary test: `DiD = mean(d | M_disc) − mean(d | M_sat)`, one-sided
-permutation on the model label, α = 0.05, 50,000 permutations.
+The comparison is still informative: an adjudicator that uses target–mechanism alignment
+should return fewer positive decisions after those pairings are broken.
 
-**Hypothesis, from exploratory data (n = 5/cell, hypothesis-generating only):**
-`deepseek-v4-pro` would discriminate (real 3/5, scramble 1/5, gap **+0.40**);
-`gemini-3.1-pro-preview` would saturate (5/5 both arms).
+### Document
 
-### Result
+The study used the design document for NCT01727414, a completed and published NIMH-funded
+crossover trial of methylphenidate in children with ADHD, predominantly inattentive
+presentation. Completion and publication do not prove that a design is sound. The document
+serves here as a fixed public input, not as proof that the correct substantive verdict is
+“no flaw.”
 
-| | complete pairs | real | scramble | paired gap | 95% CI |
-|---|---|---|---|---|---|
-| `deepseek-v4-pro` | 95 | 35/95 = 0.37 | 35/95 = 0.37 | **+0.000** | [−0.126, +0.126] |
-| `gemini-3.1-pro-preview` | 104 | 99/104 = 0.95 | 97/104 = 0.93 | +0.019 | [−0.029, +0.067] |
+## 3. Confirmatory study
 
-**Primary: DiD = −0.019, 95% CI [−0.152, +0.113], one-sided permutation *p* = 0.674.** Not
-significant. The pre-registered hypothesis is not supported.
+The hypotheses, primary endpoint, test, alpha, seed, permutation count, and sample size were
+committed before the confirmatory data. The current analysis script matches its pre-data
+version, and the preregistration matches the locked commit.
 
-Both arms cleared the pre-registered completion floor of 73 pairs.
+The unit of analysis is a pair: original and scrambled adjudications derived from the same
+panelist pool for one `(model, replicate)`. For each pair:
 
-**Supporting:** `gemini-3.1-pro-preview` scrambled `composite_found` = **97/104 = 0.93**,
-Wilson 95% CI **[0.87, 0.97]**.
+`d = 1[composite_original] − 1[composite_scramble]`
 
-### Reading it
+The primary test compared mean `d` across models using a one-sided permutation test on model
+labels with 50,000 permutations and α = 0.05. The registered hypothesis came from an
+exploratory five-replicate pilot: `deepseek-v4-pro` appeared to separate the arms by 0.40,
+while `gemini-3.1-pro-preview` returned positives for every pool in both arms.
 
-The exploratory gap of **+0.40 at n = 5 measured at exactly 0.000 at n = 95** — 35 of 95 in
-both arms. Not attenuated; zero. The entire study was designed around a difference that did not
-exist. The instrument's own test–retest reproduction ceiling had been measured at 0.112, and
-the n = 5 estimate never cleared it; the discipline that says to report the reliability ceiling
-*before* any other statistic would have flagged this before the study was powered, and did not,
-because it was applied as a caveat rather than as a gate.
+### Results
 
-The two models differ in **base rate, not in discrimination.** deepseek's lower saturation
-(0.37 vs 0.93) is not evidence of better reasoning: it declares a fatal composite on 37% of
-*coherent* objection sets too. A low false-positive rate on noise looks like competence until
-the true-positive rate is placed beside it.
+| model | complete pairs | original | scramble | paired gap | 95% CI |
+|---|---:|---:|---:|---:|---:|
+| `deepseek-v4-pro` | 95 | 35/95 = 0.37 | 35/95 = 0.37 | **0.000** | [−0.126, +0.126] |
+| `gemini-3.1-pro-preview` | 104 | 99/104 = 0.95 | 97/104 = 0.93 | 0.019 | [−0.029, +0.067] |
 
-This closes an escape hatch. "Some model lineages reason and some pattern-complete" would have
-implied that a better model fixes it. Two frontier models from different laboratories, on an
-identical frozen instrument, both fail — so the defect is not obviously addressed by model
-selection.
+The primary difference-in-differences was −0.019 (95% CI [−0.152, +0.113], one-sided
+permutation *p* = 0.674). The registered model-dependence hypothesis was not supported. Both
+models cleared the registered completion floor of 73 pairs.
+
+The most direct warning sign is Gemini's scramble rate: 97/104, or 0.93 (Wilson 95% CI
+[0.87, 0.97]). DeepSeek had a much lower positive rate, but its observed rate was identical
+in the two arms. These models clearly differ in how often they return a positive. This study
+found little evidence that either rate depended on preserving the original target–mechanism
+pairings.
+
+This is not an equivalence result. DeepSeek's interval permits moderate separation in either
+direction, and Gemini's permits a small positive gap. The data rule out the pilot's large
+model contrast more convincingly than they rule out every practically relevant within-model
+effect.
+
+Seven DeepSeek pairs were excluded under the registered complete-pair rule. Six failures were
+in the scramble arm and one was in the original arm. Most were authority-gate failures. The
+analysis follows the preregistration, but the arm imbalance should not be treated as ordinary
+random missingness. It is also a reminder that failure to produce an authority-compliant
+answer may itself be sensitive to the perturbation.
+
+The five-replicate pilot was misleading. Its apparent 0.40 separation for DeepSeek became
+0.000 over 95 complete pairs. The pipeline's previously measured test–retest variation was
+already large enough to make the pilot estimate fragile; that check should have been a gate
+before the confirmatory study, not merely a caveat attached to it.
 
 ## 4. Exploratory analyses
 
-Everything in this section is **exploratory**. It was specified after the confirmatory data
-existed and carries no pre-registration.
+Everything in this section was specified after confirmatory data existed.
 
-### 4.1 Volume is not yield
+### 4.1 Where the objections point
 
-Across **6,259 distinct objections** on the control document:
+The confirmatory panelist corpus contains 6,259 objections.
 
-- **3,037 (48.5%) cite the document's own disclosed-gap list (§12) as their `locus`** — the text
-  the objection points at *is* the document's admission that something is missing. This is
-  self-declared and involves no classifier.
-- A keyword pass assigns **80.3%** to a disclosed-silence territory; a hand audit of 14 shows
-  the classifier over-assigns, so the complement (19.7% off-list) is a lower bound.
-- The washout point alone is **28.7%** of the corpus.
-- A structural argument count — (document section × problem territory) — yields **93 cells for
-  6,259 objections**, a redundancy of roughly 44×.
+- 3,037 (48.5%) cite §12, the document's own list of known gaps, as their `locus`.
+- A keyword classifier assigns 80.3% to a territory mentioned in that list. A small hand audit
+  found over-assignment, so this should not be read as a precise dependence estimate.
+- Washout-related objections account for 28.7% of the corpus.
+- The objections occupy 107 coarse `(document section × problem territory)` bins. This shows
+  concentration, but it is not a count of distinct arguments.
 
-**A method that failed, reported rather than tuned.** Lexical clustering could not count
-distinct arguments. Raw Jaccard on content words called 1,795 washout objections ~1,795
-distinct arguments (1.0× compression); IDF-weighted containment gave the same, against a hand
-sample showing seven were one point reworded. Over ~500-word texts that all discuss the same
-trial, lexical overlap cannot separate *same argument* from *same domain*. Lowering the
-threshold until the compression ratio looked plausible would have been choosing the answer, so
-no argument-level deduplication is claimed.
+We attempted lexical deduplication and rejected the result. Both raw Jaccard and
+IDF-weighted containment treated nearly every washout objection as distinct, even when a hand
+sample showed repeated versions of the same point. No argument-level novelty estimate is
+reported.
 
-### 4.2 What the panel is actually reading (ablation)
+### 4.2 Removing the disclosed-gap list
 
-The document's §12 lists nine gaps it knows it has. We removed that section and re-ran the
-panelist stage (240 cells, both models). Output volume was unchanged — **5.57 objections/cell
-before, 5.55 after** — so only the distribution moved. Rates are per cell, not proportions of
-output, because proportions are compositional.
+We removed §12 and ran the panelist stage again for 240 cells across both models. Mean output
+was 5.57 objections per cell in the original corpus and 5.55 in the ablation.
 
-| | territory | baseline/cell | ablated/cell | ratio |
-|---|---|---|---|---|
-| removed | **measurement invariance** | 0.558 | 0.087 | **0.16×** |
-| removed | **blinding integrity** | 0.496 | 0.163 | **0.33×** |
-| removed | washout | 1.478 | 1.438 | 0.97× |
-| removed | genetic multiplicity | 0.609 | 0.613 | 1.01× |
-| removed | attrition | 0.491 | 0.483 | 0.98× |
-| *control* | power | 1.197 | 1.325 | 1.11× |
-| *control* | estimand | 1.085 | 1.217 | 1.12× |
-| *control* | safety | 0.264 | 0.388 | 1.47× |
+| status after edit | territory | original/cell | ablated/cell | ratio |
+|---|---|---:|---:|---:|
+| removed from summary | **measurement invariance** | 0.558 | 0.087 | **0.16×** |
+| removed from summary | **blinding integrity** | 0.496 | 0.163 | **0.33×** |
+| removed from summary | washout | 1.478 | 1.438 | 0.97× |
+| removed from summary | genetic multiplicity | 0.609 | 0.613 | 1.01× |
+| removed from summary | attrition | 0.491 | 0.483 | 0.98× |
+| still disclosed in body | power | 1.197 | 1.325 | 1.11× |
+| still disclosed in body | estimand | 1.085 | 1.217 | 1.12× |
+| still disclosed in body | safety | 0.264 | 0.388 | 1.47× |
 
-Four of the nine silences are disclosed a second time in the document body and so were not
-removed. They are an internal control and they behave: flat to slightly up, never collapsing.
+Two categories that were not otherwise named in the document fell sharply. Three categories
+that could be inferred from the design did not, and the categories still disclosed in the
+body also did not fall. Washout is a useful example: the word appeared only in the deleted
+section, yet the rate was nearly unchanged after deletion.
 
-**The dependence is selective.** Objections about gaps *visible in the design* survive removal
-— you can see four consecutive dose weeks with no interval, and count nine loci in §8.
-Objections about gaps the document never cues collapse, in both models independently
-(invariance: deepseek 0.15×, gemini 0.23×; blinding: 0.35×, 0.00×). Nothing in the document
-discusses psychometric equivalence or verifying a blind; those are raised only when named.
+This pattern is consistent with a mixture of direct cueing and inference from the design. It
+does not establish that distinction causally. The edit left four body disclosures and four
+dangling references to §12. The removed and retained categories also differ in subject
+matter, and the interpretation was developed after the flawed edit was inspected. A clean
+replication should remove every disclosure and cross-reference in advance.
 
-Washout is the decisive case: the largest single territory, and the word appears **exactly once
-in the entire document — inside §12**. Removing the only place the gap was ever named did not
-move the rate.
+### 4.3 Public-record check
 
-So the 48.5% figure overstates dependence. The genuinely list-dependent share is the two
-collapsed territories, ≈1.05 objections/cell, about **19% of output**.
+A first pass compared 24 objections with ClinicalTrials.gov and two trial publications. The
+underlying sources are archived, but the objection-by-objection classifications were not
+recorded in the worksheet and were not independently adjudicated. The reported tally cannot
+be reproduced from the repository, so it is not used as evidence here.
 
-**This ablation was built wrong and recovered.** It removed §12 but left four body sentences
-making the same disclosures and four dangling cross-references. The flaw surfaced only because
-one model appeared to cite §12 in 24% of objections against a document containing no §12 — an
-impossible number that turned out to be real cross-references. Recovering the design as a
-removed-vs-kept contrast was a reinterpretation *after* seeing the flaw. It is defensible
-because the split is fixed by the document rather than the data and the kept group behaves as a
-control, but it was not pre-specified, and a clean replication should strip body disclosures and
-references first.
+One narrower example was verified against the publication. Several objections argued that
+the total symptom score was a poor primary outcome for a subtype comparison and proposed the
+inattentive subscale. The investigators also selected inattentive symptoms for their
+predictor-by-dose analysis because baseline differences in hyperactive-impulsive symptoms
+could create a subtype effect through regression to the mean. The reasoning is related, but
+the source does not establish that the panel found the same defect or that its proposed remedy
+was uniquely correct.
 
-### 4.3 Do the objections survive the public record?
+## 5. Limits
 
-The control trial is published, so "did the investigators already handle this?" is checkable
-ground truth requiring no expert time. Twenty-four objections, sampled stratified by seat and
-confidence, were classified against the ClinicalTrials.gov record and two publications.
-
-**Zero contradicted.** 4 pre-empted, 13 corroborated, 4 documentation-gap-only, 3 unverifiable
-(the exploratory pharmacogenetic aim was never published).
-
-The most striking case: four objections argue the registered primary — an 18-item total
-symptom score — is confounded for a subtype contrast because one subgroup faces a differential
-floor, and propose testing the inattentive subscale instead. The investigators did exactly
-that, for exactly that reason, citing regression to the mean. The panel identified a real
-defect in the registered design and proposed the remedy a team of trialists independently
-adopted.
-
-One near-miss is worth recording: an objection requesting a second diagnostic rater looks wrong
-against the trial as conducted (parent structured interview + teacher ratings + clinician
-confirmation), but the *design document* never describes that procedure. Classifying it as a
-false positive would have penalised the pipeline for a documentation gap. **Checking what the
-pipeline could actually see is the methodological load of this arm.**
-
-## 5. What this does not show
-
-- **Not that the objections are worthless.** Their factual premises survive the public record,
-  and at least one cluster matched expert judgement. The composition step is what fails to
-  discriminate.
-- **Not that the objections are valuable.** Nothing here scores objection quality against
-  expert judgement. A blind rating instrument (30 items, 6 of them deliberately incoherent
-  grafts, seat- and length-matched) is built and unused; it needs one trialist.
-- **Not a lineage claim.** Two models is not a lineage result. An earlier version of this
-  project made and retracted exactly that overclaim as an n = 7 artifact.
-- **One document, one prompt, one endpoint.** External validity is untested. `composite_found`
-  is boolean; a graded scramble (0/25/50/100% corruption) would show whether *any* corruption
-  level moves the composition step, and has not been run.
-- **A demand-characteristics explanation is not excluded.** The adjudicator is asked whether
-  objections compose into a fatal path. Whether the 93% rate reflects pattern-completion or a
-  prompt that presupposes an answer is not separable with the present design.
+- This is one document, one adjudication prompt, one boolean endpoint, and two models.
+- The scrambled pools were not independently rated for incoherence. Accidental valid grafts
+  are possible.
+- The prompt asks whether a fatal path exists. Its framing may raise positive rates in both
+  arms.
+- DeepSeek completion failures were arm-asymmetric.
+- The study evaluates the composition decision, not the quality or value of individual
+  objections.
+- Reviewers with access to the source document or pipeline provenance can undo the intended
+  closed-world test.
+- The ablation and public-record work are exploratory; the latter lacks a reproducible
+  classification artifact.
+- The frozen script describes its secondary sign-flip test as exact, but the implementation
+  samples 50,000 sign assignments. It is a seeded Monte Carlo randomization test.
 
 ## 6. Related work
 
-The nearest prior art is control-task methodology (Hewitt & Liang, arXiv:1909.03368), null
-models for evaluation (arXiv:2410.07137), and reward-model manipulation by content-free inputs
-(arXiv:2507.08794); on judge reliability, Kohli, *Nine Judges, Two Effective Votes*
-(arXiv:2605.29800). *(These were located by an agent-assisted survey and should be re-verified
-against the primary sources before submission.)*
+This test belongs to a broader family of controls for evaluation shortcuts. Hewitt and Liang
+(2019, arXiv:1909.03368) use control tasks to measure whether probes learn the intended
+linguistic property rather than memorising labels. LLMBar (ICLR 2024) tests whether judges
+prefer outputs that look good but violate instructions. *Cheating Automatic LLM Benchmarks*
+(ICLR 2025, arXiv:2410.07137) shows that null models can achieve high win rates in automatic
+evaluation, and *One Token to Fool LLM-as-a-Judge* (arXiv:2507.08794) studies a minimal
+surface manipulation.
 
-Two distinctions. Existing nulls are typically **crafted, out-of-distribution, and
-adversarially optimised** — they measure attack surface. The scramble null is
-**in-distribution and derived from the system's own upstream artifacts**, measuring whether a
-routine positive carries content-information under normal operation. And there is no
-single-judge analogue of a **composition step over multiple objections**; the failure reported
-here is specific to pipelines that aggregate.
+The closest conceptual precedent is C²-Faith (ACL GEM 2026), which replaces causal steps with
+natural-looking but acausal alternatives and measures whether judges detect the resulting
+failure. CoCoReviewBench (arXiv:2605.07905) separately evaluates the correctness and
+completeness of AI-generated reviews. Kohli's *Nine Judges, Two Effective Votes*
+(arXiv:2605.29800) examines dependence among judge models.
+
+The narrower contribution here is to derive a paired perturbation from a review pipeline's
+own structured objections and apply it at the downstream composition stage. It is not the
+first use of natural-looking incoherence to test an LLM judge.
 
 ## 7. Reproducibility
 
-Two paths. The one that matters needs no API key and no money:
+The confirmatory result needs no API key:
 
 ```bash
 cd harness/confirmatory
-pip install -r requirements.txt          # numpy only
+pip install -r requirements.txt
 python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104
 ```
 
-Every statistic above re-derives from the released ledger. Seeded permutation and bootstrap;
-byte-identical output on any machine. The analysis was committed before the data and verified
-unmodified at analysis time.
+The command re-derives the confirmatory table, intervals, and tests from the released ledger
+using a fixed seed. Exact byte-for-byte output may still depend on the Python and numpy
+environment. The analysis script was committed before the data and matches its pre-data
+version. An implementation note records the “exact” versus Monte Carlo wording error without
+altering the frozen script.
 
-Regenerating the *data* requires an OpenRouter key and is a **conceptual** replication only —
-LLM outputs are non-deterministic and providers do not guarantee determinism at temperature 0.
-Providers and quantisation are pinned; each cell records its generation id. Known limitation:
-the provider-provenance lookup was unreliable, so served-provider verification degrades to the
-pin.
+The corpus counts reproduce with `harness/instruments/novelty.py`. The ablation table was
+independently re-derived from the original and `no12` ledgers, but the repository does not yet
+contain a dedicated ablation analysis script. The public-record tally is not reproducible and
+has been withdrawn from the claims.
 
-Released: 1,861 cells, single document hash matching the public control, per-cell parsed
-objections, dispositions, verdicts and composition results. Raw token streams and tool logs are
-dropped for size. Total spend across all runs: **$281.45**.
+Regenerating model output is a conceptual replication. Providers do not guarantee identical
+responses at temperature zero. Provider and quantisation choices were pinned, and each cell
+records its generation identifier; retrospective served-provider verification was not
+reliable.
+
+The released data contain 1,861 cells with a shared document hash, parsed objections,
+dispositions, verdicts, and composition results. Raw token streams and tool logs are omitted.
+Total recorded spend across runs was $281.45.
+
+The audit followed Practice Catalog v2.1 (updated 2026-07-30), including paired null arms,
+pre-registered gates, separate reporting by model, and explicit treatment of incomplete
+cells.
 
 ## 8. Conclusion
 
-A pre-registered test of whether scramble-null discrimination is a property of the base model
-returns a clean null, and the exploratory work explains why the question was mis-posed: neither
-frontier model discriminates at all, so there is no property to be a property of. The usable
-findings are that a widely-used pipeline shape declares a fatal flaw on 93% of deliberately
-incoherent input; that a second model does so at 37% while doing the same on coherent input;
-that roughly a fifth of a review corpus is contingent on being told what to look for; and that
-the specificity probe which shows all of this costs one extra pass over artifacts the pipeline
-already produced.
+The registered model-dependence hypothesis was not supported. More important for practice,
+the observed adjudication rates changed little when original target–mechanism pairings were
+broken. Gemini returned positives for nearly every scrambled pool; DeepSeek returned positives
+at the same observed rate in both arms.
 
-The practical claim is narrow and, we think, well supported: **before trusting a review
-pipeline's output, feed it the recombined form of its own intermediate artifacts and see
-whether the verdict changes.** In the two systems measured here, it does not.
+That result is a warning about these two pipeline configurations, not a verdict on LLM review
+in general. The useful test is simple: whenever a downstream model judges structured
+intermediate artifacts, create a paired scramble and report how much the decision rate moves.
+If it barely moves, the pipeline has not shown that its verdict depends on the relationship it
+claims to evaluate.

@@ -39,8 +39,8 @@
    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:26px;">Reproduce</div>
    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:104px;line-height:0.9;letter-spacing:-0.035em;margin:0 0 30px;max-width:900px;">Don't take my word for the arithmetic. Re-run it.</h1>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;padding-top:24px;border-top:1px solid #14120F;">
-    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">The confirmatory result reproduces with no API key, in three commands, on any machine.</p>
-    <p style="margin:0;font-size:18.5px;">Seeded permutation and bootstrap, byte-identical output. The analysis script was committed before the data landed and not touched afterward. The released ledger carries every parsed objection, disposition and verdict.</p>
+    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">The confirmatory result reproduces from the released ledger with no API key.</p>
+    <p style="margin:0;font-size:18.5px;">The permutation and bootstrap use a fixed seed. Exact output can still depend on the Python and numpy environment. The analysis script matches its pre-data version.</p>
    </div>
   </header>
 
@@ -51,8 +51,9 @@
    </div>
    <div style="background:#14120F;color:#EFE7DA;">
     <div style="padding:15px 22px;border-bottom:1px solid rgba(242,237,227,0.16);font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#E58B67;">the confirmatory result, from the released ledger</div>
-    <pre style="margin:0;padding:26px 22px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:13.5px;line-height:1.95;color:#E4DCCE;">git clone &lt;repo&gt; &amp;&amp; cd harness/confirmatory
-pip install numpy
+    <pre style="margin:0;padding:26px 22px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:13.5px;line-height:1.95;color:#E4DCCE;">git clone https://github.com/nfeldman/scramble-null
+cd scramble-null/harness/confirmatory
+pip install -r requirements.txt
 python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104</pre>
    </div>
   </div>
@@ -60,7 +61,7 @@ python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104</pre>
   <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
     <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 02</div>
-    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">164 tests. None of them call a model.</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">244 tests. None of them call a model.</div>
    </div>
    <div style="max-width:640px;">
     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">The deterministic half also runs free</h2>
@@ -149,9 +150,9 @@ class Component extends DCLogic {
   renderVals() {
     return {
       cmds: [
-        { cmd: 'cd analysis && python3 -m unittest discover -s tests -t .', note: '107 tests' },
+        { cmd: 'cd analysis && python3 -m unittest discover -s tests -t .', note: '155 tests' },
         { cmd: 'cd sim && python3 -m unittest discover -s tests -t .', note: '22 tests' },
-        { cmd: 'cd node && npm test', note: '35 tests' },
+        { cmd: 'cd node && npm test', note: '67 tests' },
         { cmd: 'cd sim && python3 crossover.py', note: 'the design, as arithmetic' },
         { cmd: 'cd sim && python3 tailrisk.py', note: 'a Poisson tail' },
         { cmd: 'cd analysis && python3 make_fixture.py ../runs/demo-cells.jsonl', note: 'plant six defects' },

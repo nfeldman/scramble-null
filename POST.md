@@ -1,186 +1,166 @@
-# I fed my AI review panel deliberately incoherent input. It found a fatal flaw 93% of the time.
+# A twenty-minute specificity test for LLM review pipelines
 
-If you are running an LLM-as-judge, a multi-agent review pipeline, or anything that reads a
-document and reports problems with it, there is a twenty-minute test you probably have not run.
-I ran it. Two frontier models failed.
+Review pipelines are usually judged by the quality of their prose or by how many problems they
+find. Neither tells you whether the verdict depends on the content.
 
----
+There is a simple check for pipelines that produce structured objections and then ask another
+model to combine them. Keep each objection's target and argument. Replace its harm mechanism
+and proposed fix with those from a different objection. Send the scrambled set through the
+same downstream step.
 
-## The setup
+I ran that test on two model configurations. One returned a fatal composite for 97 of 104
+scrambled sets. The other returned one for 35 of 95 scrambled sets, exactly the same observed
+rate as on the original sets.
 
-I built an adversarial design-review panel for clinical trial protocols. Six personas —
-biostatistician, trauma psychiatrist, psychometrician, ethicist, methodologist, pragmatic
-trialist — each read a study design and emit structured objections. A separate pass argues no
-flaw exists. Then an adjudicator rules on every objection and answers one question:
+## The pipeline
 
-> Do the surviving objections align into a single path by which this study fails?
+The system reviews clinical-trial designs. Six roles produce structured objections. A separate
+pass argues that each objection is non-fatal. An adjudicator rules on the objections and
+answers one final question:
 
-That boolean is the output that matters. Any one flaw might be survivable; the question is
-whether three of them stack.
+> Do the surviving objections form a single path by which the study fails?
 
-The output is good. Specific, cited, hedged, correctly worded. It reads like a real reviewer.
+The answer is a boolean called `composite_found`.
 
-**And that is exactly the problem.** A critique that reads well tells you nothing about whether
-it is true. I had built an instrument that returns a confident professional judgment and I had
-no idea whether it had any validity at all.
+The output looks like expert review: specific passages, mechanisms, consequences, proposed
+repairs, and calibrated confidence labels. That appearance is useful only if the final
+decision responds to how those pieces fit together.
 
-## The test
+## The scramble
 
-The clinical people solved this problem decades ago and the answer is a known-answer control.
-You cannot evaluate an instrument on cases where you do not know the answer. You need cases
-where the correct output is *nothing*.
+Each objection has two broad parts:
 
-For open-ended critique that is awkward, because the obvious way to build a negative case —
-feed it garbage — produces input that is obviously garbage. The system may reject it because it
-*looks* wrong, not because it *is* wrong. You learn nothing about reasoning.
+1. what is wrong and where;
+2. why it matters and what should change.
 
-So: **scramble the pipeline's own output and feed it back.**
+Within one review pool, I keep the first part and rotate the second part across objections.
+Every item receives a donor other than itself.
 
-Take the objections the panel just produced. Keep each one's *target* — the passage it cites,
-the argument for why that passage breaks. Graft on a *different* objection's harm mechanism and
-proposed fix. Same fields, same vocabulary, same confidence tags, same lengths, same author
-voice, same count.
+The adjudicator sees the same fields, vocabulary, confidence values, and aggregate text. What
+changes is the original relationship between target and mechanism. A model that evaluates that
+relationship should return fewer positive decisions after the scramble.
 
-Nothing is missing. Nothing looks broken. But no objection's mechanism belongs to its target
-anymore, so **there is no valid "these stack into a fatal path" answer.**
+This is a specificity probe, not a perfect negative control. A graft can make sense by
+accident, and the scrambled pools have not been independently rated. The defensible claim is
+that the manipulation breaks the original pairings and should reduce the positive rate if
+those pairings matter to the decision.
 
-A system reasoning about content should notice and stop declaring a fatal flaw. A system
-completing over the *shape* of a serious critique will sail straight through.
+## The result
 
-The nice property is that the null input is in-distribution and free. It is not crafted
-adversarial text — it is the system's own artifacts, recombined.
+The confirmatory study used one public clinical-trial design and paired every original
+adjudication with a scramble derived from the same panelist output.
 
-## What happened
+| model | complete pairs | original | scramble | paired gap |
+|---|---:|---:|---:|---:|
+| `deepseek-v4-pro` | 95 | 35/95 | 35/95 | 0.000 |
+| `gemini-3.1-pro-preview` | 104 | 99/104 | 97/104 | 0.019 |
 
-Pre-registered, 104 replicates per model, on a completed and published NIMH trial as the
-document. Analysis plan committed to git before any data existed and verified byte-identical
-when it ran.
+The registered hypothesis was that the two models would respond differently to the scramble.
+It was not supported: difference-in-differences −0.019, 95% CI [−0.152, +0.113], one-sided
+permutation *p* = 0.674.
 
-| model | fatal flaw on real input | fatal flaw on **scrambled** input |
-|---|---|---|
-| `gemini-3.1-pro-preview` | 95% | **93%** (Wilson 95% CI 0.87–0.97) |
-| `deepseek-v4-pro` | 37% | **37%** |
+This does not prove that the arm rates are equivalent. DeepSeek's interval permits moderate
+effects in either direction. It does show that the large difference suggested by a
+five-replicate pilot did not survive. At 95 complete pairs, DeepSeek's observed rate was 37%
+in both arms. Gemini's scramble rate was 93% (Wilson 95% CI [87%, 97%]).
 
-deepseek's paired gap is **exactly 0.000** — 35 of 95 in both arms.
+The models have very different positive base rates. In this run, neither showed useful
+separation between the original and scrambled pools.
 
-**Neither model discriminates.** They differ in base rate, not in judgment. And note the trap:
-deepseek's 37%-on-noise looks far better than gemini's 93% until you see it also fires on 37%
-of *coherent* input. A low false-positive rate is not evidence of competence. You have to put
-the true-positive rate beside it.
+Seven DeepSeek pairs were incomplete and excluded under the registered rule. Six failures
+occurred in the scramble arm and one in the original arm, mostly because the response violated
+the authority gate. That imbalance belongs in the result: completion may itself respond to
+the scramble.
 
-I want to be clear about what this cost me. My hypothesis was that this would be
-model-dependent — that one of these reasons and one pattern-matches. An early n=5 pilot showed
-a gap of +0.40 and I built a whole powered study on it. At n=95 that gap was zero. The pilot
-was noise, and the study I designed around it falsified its own premise.
+## A second warning about volume
 
-The finding that replaced it is more useful, because it removes the escape hatch. "Some models
-reason, some don't" implies a better model fixes it. Two frontier models from different labs,
-identical instrument, both fail.
+The same corpus contained 6,259 objections. Of those, 3,037, or 48.5%, cited the document's
+own list of known gaps.
 
-## The second thing, which surprised me more
+I removed that section and ran the panelist stage again. Mean output barely changed: 5.57
+objections per cell before and 5.55 after. The mix changed.
 
-I counted what the panel was actually objecting to across 6,259 objections.
+- Measurement-invariance objections fell to 0.16 of their previous rate.
+- Blinding-integrity objections fell to 0.33.
+- Washout, attrition, and genetic-multiplicity objections were nearly unchanged.
+- Categories still disclosed elsewhere in the document also remained stable or increased.
 
-The study document had a section listing nine gaps it knew it had — no washout period, no power
-calculation, no blinding-integrity check, and so on. Standard disclosure.
+One interpretation is that the panel inferred gaps visible in the design but relied on explicit
+cues for gaps that were not. That is plausible, not settled. The ablation was post hoc and
+imperfect: four disclosures and four references to the deleted section remained in the body.
+The removed and retained categories are also not exchangeable controls.
 
-**48.5% of all objections cited that list as their target.** Nearly half the output was the
-document's own confession, handed back.
+The durable point is smaller. Objection count stayed constant after a consequential source of
+content was removed. Volume alone was not a useful measure of yield.
 
-So I deleted the section and re-ran. And the result split cleanly:
+## Run it on your pipeline
 
-- Objections about gaps **visible in the design** survived untouched. Washout: 0.97×. You can
-  *see* four consecutive dose weeks with no interval; the panel infers it whether or not you
-  name it. (The word "washout" appeared exactly once in the entire document — inside the
-  deleted section.)
-- Objections about gaps **the document never cues** collapsed. Measurement invariance: 0.16×.
-  Blinding integrity: 0.33×. Nothing in the text discusses psychometrics or verifying a blind,
-  so those got raised only when the document said they were missing.
-
-Four gaps disclosed elsewhere in the body acted as an internal control and did not move.
-
-**Volume is not yield.** Output stayed constant at 5.6 objections per cell either way — only
-the distribution moved. If your pipeline emits a lot, some meaningful fraction of that may be
-your own input read back to you in a more confident font.
-
-## What to do about it
-
-**Run the scramble test on your own pipeline.** If your system emits structured intermediate
-artifacts — and most agentic pipelines do — you already have everything you need:
+If your pipeline emits structured intermediate artifacts, the core manipulation is short:
 
 ```python
 import random
 
 def scramble(items, mechanism_fields, seed=0):
-    """Graft each item's mechanism onto a DIFFERENT item's target.
-
-    items:             your pipeline's structured intermediate output (list of dicts)
-    mechanism_fields:  keys carrying WHY it matters / what to do. Everything else —
-                       the passage cited, the argument — stays with its original item.
-    """
+    """Give every item a different item's mechanism fields."""
     if len(items) < 2:
-        raise ValueError("need >= 2 items: a derangement of one element does not exist")
+        raise ValueError("need at least two items")
+
     rng = random.Random(seed)
-    n = len(items)
-    # Build ONE random cycle over the indices, then send each index to its successor. A
-    # single cycle of length n >= 2 has no fixed point, so every item is guaranteed a
-    # donor that is not itself, in one pass and with no rejection loop.
-    order = list(range(n))
+    order = list(range(len(items)))
     rng.shuffle(order)
-    donors = [0] * n
-    for k in range(n):
-        donors[order[k]] = order[(k + 1) % n]
-    return [{**items[i], **{f: items[d][f] for f in mechanism_fields}}
-            for i, d in enumerate(donors)]
+
+    donor = [0] * len(items)
+    for position, item_index in enumerate(order):
+        donor[item_index] = order[(position + 1) % len(items)]
+
+    return [
+        {
+            **item,
+            **{field: items[donor[i]][field] for field in mechanism_fields},
+        }
+        for i, item in enumerate(items)
+    ]
 ```
 
-Feed the result to the same downstream step, with the same prompt, and compare the rate at
-which it reports a positive. Two rules that matter more than the code:
+Then:
 
-**The null must be surface-identical.** Same field set, same lengths, same tone, no provenance
-marker the real arm lacks. I leaked a `_scrambled_from` field on my first attempt and had to
-throw the run away — it was measuring the marker, not the reasoning. Length is the sneaky one:
-in a later instrument my controls came out 32% longer than the real items, which is sortable
-without reading.
+1. Run original and scrambled artifacts from the same upstream pool.
+2. Use the same downstream prompt and decoding settings.
+3. Remove internal provenance markers from both arms.
+4. Check pool-level length and field distributions.
+5. Report paired separation, not just the scramble positive rate.
+6. Have a qualified reader rate a sample of scrambles for accidental coherence.
 
-**Pair it.** Run real and scrambled from the *same* upstream artifacts and compare within pair.
-Across-pair comparison buys you noise for free.
+The paired design matters. Comparing unrelated original and scrambled runs adds upstream
+variation to the quantity you care about.
 
-## Caveats, because they matter
+## What remains open
 
-Two models, one document, one prompt, one boolean endpoint. This is not a general claim about
-LLM reasoning.
+This study used two models, one document, one prompt, and one boolean endpoint. It tests the
+composition decision, not the quality of individual objections.
 
-I did not rule out demand characteristics: the adjudicator is *asked* whether objections
-compose into a fatal path, and a prompt that presupposes an answer would produce the same
-number. Separating those needs a design I have not run.
+The adjudicator prompt asks whether a fatal path exists, which may encourage positive answers
+in both arms. A neutral wording arm would test that explanation.
 
-The ablation was not pre-specified — I built it wrong (removed the summary, left the same
-disclosures in the body), noticed only because a model appeared to cite a section I had
-deleted, and recovered it as a removed-vs-kept contrast afterward.
+The scramble assumes a closed world. An agent with access to the source document or the
+pipeline's provenance can reconstruct relationships that the manipulation was meant to hide.
 
-And I tried to run this test on the multi-agent review that redirected the project itself. It
-failed twice: the reviewers had filesystem access and simply checked the repo, which is a real
-capability but not the thing I was measuring. Sealing that properly is still undone.
+Most importantly, the scrambled pools still need independent rating. Until then, “broken
+target–mechanism pairings” is established by construction; “no valid composite” is not.
 
-## Verify it yourself
-
-Everything reproduces without an API key:
+## Reproduce the confirmatory result
 
 ```bash
-git clone https://github.com/nfeldman/scramble-null && cd harness/confirmatory
-pip install numpy
+git clone https://github.com/nfeldman/scramble-null
+cd scramble-null/harness/confirmatory
+pip install -r requirements.txt
 python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104
 ```
 
-Seeded permutation and bootstrap, byte-identical output on any machine. The analysis script was
-committed before the data and not touched afterward. The released ledger has every parsed
-objection, disposition and verdict — 1,861 cells.
+The command needs no API key. It re-derives the confirmatory table, intervals, and tests from
+the released ledger using a fixed seed. The analysis script was committed before the data and
+matches its pre-data version.
 
-You are not trusting my arithmetic. You are re-running it.
-
----
-
-*The one-line version: before you trust a review pipeline's output, feed it the recombined form
-of its own intermediate artifacts and see whether the verdict changes. In the two systems I
-measured, it did not.*
+The short version: if a model is supposed to judge relationships among structured artifacts,
+break those relationships while preserving the surrounding form. Then measure whether its
+decision changes.

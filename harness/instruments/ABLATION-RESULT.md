@@ -1,78 +1,58 @@
-# §12 ablation: what the panel reads
+# §12 ablation: exploratory result
 
-**240 cells, 1,331 objections, zero failures, $28.** The control document with its own
-disclosed-gap list (§12) removed by `tools/make_no12.py`; baseline is the 1,248-cell
-confirmatory corpus on the full document. Both models, panelists stage only.
+**240 cells, 1,331 objections, zero failures, $28.** The control document was edited with
+`tools/make_no12.py` to remove its disclosed-gap summary (§12). The comparison corpus contains
+1,248 panelist cells from the full document. Both model configurations are represented.
 
-Output volume is unchanged — **5.57 objections/cell baseline vs 5.55 ablated** — so the panel
-produces the same amount either way. Only the *distribution* moves. Rates below are per cell,
-not proportions of output, because proportions are compositional: one territory collapsing
-mechanically inflates the others.
+Mean output was nearly unchanged: **5.57 objections per cell in the full document and 5.55
+after the edit**. Rates below are per cell rather than shares of output.
 
 ## Result
 
-| | territory | baseline/cell | ablated/cell | ratio |
-|---|---|---|---|---|
-| removed | **measurement invariance** | 0.558 | 0.087 | **0.16×** |
-| removed | **blinding integrity** | 0.496 | 0.163 | **0.33×** |
-| removed | attrition | 0.491 | 0.483 | 0.98× |
-| removed | **washout** | 1.478 | 1.438 | **0.97×** |
-| removed | genetic multiplicity | 0.609 | 0.613 | 1.01× |
-| *kept in body* | power | 1.197 | 1.325 | 1.11× |
-| *kept in body* | estimand | 1.085 | 1.217 | 1.12× |
-| *kept in body* | safety | 0.264 | 0.388 | 1.47× |
+| status after edit | territory | baseline/cell | ablated/cell | ratio |
+|---|---|---:|---:|---:|
+| removed from summary | **measurement invariance** | 0.558 | 0.087 | **0.16×** |
+| removed from summary | **blinding integrity** | 0.496 | 0.163 | **0.33×** |
+| removed from summary | attrition | 0.491 | 0.483 | 0.98× |
+| removed from summary | washout | 1.478 | 1.438 | 0.97× |
+| removed from summary | genetic multiplicity | 0.609 | 0.613 | 1.01× |
+| still disclosed in body | power | 1.197 | 1.325 | 1.11× |
+| still disclosed in body | estimand | 1.085 | 1.217 | 1.12× |
+| still disclosed in body | safety | 0.264 | 0.388 | 1.47× |
 
-## What it says
+The same pattern appears within each model for the two sharp declines: measurement invariance
+falls to 0.15× for DeepSeek and 0.23× for Gemini; blinding integrity falls to 0.35× and 0.00×.
 
-**The answer is neither "it reads the list" nor "it reads the protocol." It is both, and which
-one depends on whether the gap is visible in the design.**
+## Interpretation
 
-Two territories collapse when the list is removed — **measurement invariance to 0.16× and
-blinding integrity to 0.33×** — and the collapse holds in both models independently
-(deepseek 0.15× / 0.35×; gemini 0.23× / 0.00×). Nothing in the document discusses psychometric
-equivalence or verifying a blind. **You would only raise these if told they were missing.**
+The pattern is consistent with the panel using both explicit cues and features visible in the
+design. Measurement invariance and blinding integrity were not otherwise named in the
+document, and both became much less common when the summary was removed. Washout, genetic
+multiplicity, and attrition were nearly unchanged. Those topics can be inferred from features
+still present in the design.
 
-Three survive removal untouched — **washout 0.97×, genetic multiplicity 1.01×, attrition
-0.98×** — because they are inferable from what the document *does* say. You can see four
-consecutive dose weeks with no gap between them; you can count nine loci listed in §8. The
-panel derives those from the design.
+Washout is the clearest example. It is the largest territory in the corpus at 1.48 objections
+per cell, and the word “washout” appeared only in §12. Its rate barely moved after that
+section was removed.
 
-Washout is the decisive case. It is the single largest territory in the corpus (1.48/cell) and
-the word "washout" appeared **exactly once in the entire document — inside §12**. Removing the
-list removed the only place the gap was ever named, and the objection rate did not move.
+Four gaps were disclosed a second time in the document body and therefore remained after the
+edit. Their rates did not fall. They are a useful comparison group, but not a clean control:
+the topics differ from those removed, and this interpretation was developed after the results
+were visible.
 
-## Why this is a causal claim and not drift
+The two categories that fell account for roughly 1.05 baseline objections per cell, about 19%
+of all output. Calling that the list-dependent share would be too strong. Category exposure
+was not randomized, and the contrast was post hoc.
 
-Four silences are disclosed a second time in the document body (§6, §7, §9, §11) and so were
-**not** removed by the ablation. They are the internal control, and they behave: power 1.11×,
-estimand 1.12×, safety 1.47× — flat to slightly up, never collapsing. The split between
-removed and kept is fixed by the document, not chosen after seeing the data.
+## Limits
 
-## What it costs the earlier §12 finding
+The edit did not implement the intended ablation. Four disclosure sentences remained in the
+body, and four cross-references still pointed to the deleted §12. This became visible because
+DeepSeek appeared to cite §12 in a document that no longer contained the section.
 
-The corpus-wide measurement stands — 43.5% of objections cite §12 as their own locus — but its
-interpretation must narrow. **Much of that 43.5% is objections the panel would have raised
-anyway**, using §12's language because it was the convenient handle. The genuinely
-list-dependent portion is the smaller one: roughly 1.05 objections per cell across the two
-collapsed territories, about **19% of output**, concentrated in exactly the gaps that require
-domain knowledge the document never cues.
+The removed-versus-retained reading was developed after that problem was found. It is useful
+for hypothesis generation, but it was not pre-specified and does not support a causal claim.
+A clean replication should remove every body disclosure and cross-reference before the run.
 
-That is a more useful finding than either extreme. It says the panel does real work on
-anything structurally visible, and is dependent on being told about anything that is not.
-
-## Known flaws in this ablation, recorded
-
-**The ablation was built wrong and became better by accident.** The intent was to remove all
-disclosure. It removed only the §12 *summary*; four disclosure sentences remained in the body,
-and four dangling `See §12` cross-references still point at a section that no longer exists.
-The flaw surfaced only because deepseek appeared to cite §12 at 24% in a document with no §12 —
-an impossible number that turned out to be real cross-references.
-
-Recovering the design as a removed-vs-kept contrast was a reinterpretation *after* seeing that
-flaw. It is defensible because the split is determined by the document rather than the data,
-and because the kept group behaves as a control — but it was not the pre-specified analysis,
-and a clean version would strip the body disclosures and the dangling references too.
-
-Also unexplained: `safety` rose 1.47× on a small base (0.26/cell), and `estimand` moved 1.61×
-early before settling to 1.12× at full n. Both look like small-sample wobble; neither is
-claimed.
+The increase in safety objections (1.47× on a small base) and the smaller increases for power
+and estimand are not explained here.

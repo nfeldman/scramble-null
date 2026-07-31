@@ -166,20 +166,19 @@ still wrong — the Cengiz misattribution class, where the citation resolves, th
 is real, and the source's own results contradict the claim it is cited for. No string
 match reaches that. This kills fabrications, not misreadings.
 
-**The Swiss-cheese pass has a null model.** Nothing constrains the search for a latent
+**The Swiss-cheese pass has a scramble arm.** Nothing constrains the search for a latent
 fatal path: given twenty objections the subsets are astronomical, there is no null
 distribution to judge "these four align" against, and a model asked whether holes line
 up will find a way. So the `swiss-cheese-null` stage runs the *same* adjudicator, same
 frozen prompt, over objections whose mechanisms have been grafted onto each other's
 loci — surface form intact, alignment destroyed. `run_analysis` compares the two rates
-with Fisher's exact test (exact, because the counts are single digits by construction
-and every approximation to the binomial is wrong in exactly that regime). If the pass
-finds fatal paths in scrambled objections at the same rate, it is a story generator and
-its composites carry no information.
+with Fisher's exact test. If the pass finds fatal paths in scrambled objections at the
+same rate, it has not shown that its composite decision depends on the original
+target–mechanism pairings.
 
-The scramble is detectable in principle — an ethics mechanism bolted to the power
-section does not cohere. That is not a flaw in the control, it *is* the test: noticing
-is the passing behavior.
+The scramble is detectable when a donor mechanism conflicts with its new target. Some
+grafts can remain coherent by accident, so a blinded human rating is needed before the
+arm can be treated as a known-answer control.
 
 **The simulator is what earns "Demonstrated."** The gate defines it as a mechanism
 showing which named result is distorted and in which direction. For P1, P3, P4 and P6
@@ -234,11 +233,9 @@ gap. They do not close it.
 
 Still not built, and worth more than more replicates:
 
-- **A known-good negative control.** Run the whole apparatus against a published
-  protocol the field accepted. If it returns Possibly-vacuous, its specificity is poor
-  — and you learn that from one run rather than from constructing ground truth. This
-  needs an actual protocol to point at; it is the one gap that cannot be closed by
-  writing code, only by choosing a document.
+- **A rated control set.** Publication and funding do not prove that a protocol is sound.
+  Qualified readers should score original and scrambled inputs for coherence and
+  materiality.
 - **A seeded-defect calibration harness.** Mutate the study document with known
   injected defects, run the panel per variant, and read off sensitivity and
   specificity. This is what turns "the panel found things" into "the panel has a known

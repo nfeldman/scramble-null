@@ -36,21 +36,21 @@
   <div style="height:3px;border-top:1px solid #14120F;margin-top:2px;"></div>
 
   <header style="padding:56px 0 0;">
-   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:30px;">A known-answer control for machine critique</div>
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:30px;">A specificity check for machine critique</div>
    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:150px;line-height:0.84;letter-spacing:-0.035em;margin:0 0 8px;">The scramble</h1>
    <div style="display:flex;align-items:flex-end;gap:34px;flex-wrap:wrap;">
     <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:150px;line-height:0.84;letter-spacing:-0.035em;margin:0;">test</h1>
     <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.7;letter-spacing:0.04em;color:#6E6558;padding-bottom:16px;max-width:280px;border-left:1px solid #C6BEAE;padding-left:16px;">
-     A negative control you can build out of your own pipeline's output, in about twenty minutes.
+     A paired perturbation built from your own pipeline's output, in about twenty minutes.
     </div>
    </div>
   </header>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:52px;padding-top:26px;border-top:1px solid #14120F;">
-   <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:31px;line-height:1.24;letter-spacing:-0.01em;text-wrap:pretty;">I handed my AI review panel a critique whose parts no longer fit together. It declared a fatal flaw <span style="color:#C1330C;">93%</span> of the time — the same rate it managed on real input.</p>
+   <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:31px;line-height:1.24;letter-spacing:-0.01em;text-wrap:pretty;">I broke the original pairings inside an AI review panel's objections. Its Gemini adjudicator still declared a fatal composite <span style="color:#C1330C;">93%</span> of the time.</p>
    <div style="font-size:18.5px;line-height:1.6;">
-    <p style="margin:0 0 16px;">If you run an LLM-as-judge, a multi-agent reviewer, or anything that reads a document and reports what's wrong with it, there's a test you probably haven't run. It costs one afternoon and it can invalidate everything downstream of it.</p>
-    <p style="margin:0;">I ran it on two frontier models. Both sailed through. They differ in how often they cry wolf, not in whether they can tell.</p>
+    <p style="margin:0 0 16px;">The test applies to pipelines that produce structured objections and ask another model to combine them. Scramble the relationship being judged while preserving the surrounding form, then measure how much the decision rate changes.</p>
+    <p style="margin:0;">Two model configurations had very different positive rates. Neither showed useful separation between the original and scrambled pools in this run.</p>
    </div>
   </div>
 
@@ -61,22 +61,22 @@
    </div>
    <div style="max-width:640px;">
     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Prose that reads like a reviewer tells you nothing about whether it's true</h2>
-    <p style="margin:0 0 18px;">I built an adversarial design-review panel for clinical trial protocols. Each persona reads a study design and files structured objections. A separate pass argues the opposite — that nothing is actually wrong. Then an adjudicator rules on every objection and answers one question.</p>
+    <p style="margin:0 0 18px;">I built an adversarial design-review panel for clinical trial protocols. Each role reads a study design and files structured objections. A separate pass argues that each objection is non-fatal. Then an adjudicator rules on them and answers one question.</p>
     <blockquote style="margin:32px 0;padding:0;font-family:'Instrument Serif',Georgia,serif;font-size:34px;line-height:1.2;font-style:italic;letter-spacing:-0.01em;color:#14120F;border-left:3px solid #C1330C;padding-left:24px;">Do the surviving objections align into a single path by which this study fails?</blockquote>
     <p style="margin:0 0 18px;">That boolean is the whole product. Any one flaw might be survivable. The question is whether three of them stack.</p>
-    <p style="margin:0 0 18px;">And the output was excellent. Specific, cited, hedged in the right places, wrong about nothing I could catch. It read like a senior reviewer having a good day.</p>
-    <p style="margin:0;">Which told me nothing. I had an instrument that returns a confident professional judgment, and not one case where I already knew the answer was <em>no</em>. Clinical methodology settled this argument decades ago: you cannot validate an instrument on cases whose answer you don't know. You need cases where the correct output is nothing at all.</p>
+    <p style="margin:0 0 18px;">The output was specific, cited, and professionally phrased. Those qualities did not show that the final decision depended on how the claims fit together.</p>
+    <p style="margin:0;">I needed an input that looked like the pipeline's normal work but weakened the relationship the adjudicator was supposed to evaluate.</p>
    </div>
   </section>
 
   <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
     <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 02</div>
-    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Same fields. Same lengths. Same voice. Same count. Nothing is missing.</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Same fields, confidence values, and aggregate source text. Different target–mechanism pairings.</div>
    </div>
    <div style="max-width:640px;">
-    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Feeding it garbage is too easy. Feed it a rearrangement of its own work.</h2>
-    <p style="margin:0 0 18px;">The obvious negative case is nonsense input — and nonsense input is obviously nonsense. The system may reject it for looking wrong rather than being wrong, and you've learned nothing about reasoning.</p>
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Rearrange the pipeline's own work</h2>
+    <p style="margin:0 0 18px;">Crude nonsense is out of distribution. A model can reject it on form without evaluating the content relationship.</p>
     <p style="margin:0;">So take the objections the panel just filed. Keep each one's target: the passage it cites, the argument for why that passage breaks. Then graft on a <em>different</em> objection's harm mechanism and proposed fix.</p>
    </div>
   </section>
@@ -99,13 +99,13 @@
    </div>
    <figcaption style="margin-top:32px;display:grid;grid-template-columns:150px 1fr;gap:40px;">
     <div></div>
-    <p style="margin:0;max-width:640px;font-size:18.5px;">Every mechanism now sits on a target it has nothing to do with. Surface form is untouched; alignment is destroyed. There is no honest <em>these stack into a fatal path</em> left to find, so the correct verdict is no fatal path. A system reasoning about content notices and stops. A system autocompleting the <em>shape</em> of a serious critique sails straight through.</p>
+    <p style="margin:0;max-width:640px;font-size:18.5px;">The scramble breaks each objection's original target–mechanism pairing while preserving the pool's components. Some grafts may still make sense by accident, so this is a specificity perturbation rather than a guaranteed negative case. If alignment matters to the adjudicator, the positive rate should fall.</p>
    </figcaption>
   </figure>
 
   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:36px;">
    <div></div>
-   <p style="margin:0;max-width:640px;">The property that makes this worth your afternoon: the null is in-distribution and free. It isn't crafted adversarial text — it's the system's own artifacts, recombined. <a href="method.html">The code is fifteen lines.</a></p>
+   <p style="margin:0;max-width:640px;">The control is cheap and stays close to the pipeline's normal input because it is built from the same artifacts. <a href="method.html">The code is fifteen lines.</a></p>
   </div>
 
   <section style="padding:110px 0 0;">
@@ -114,7 +114,7 @@
      <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 03</div>
      <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Document: a completed, published NIMH trial. Hash-pinned. 104 replicates per model.</div>
     </div>
-    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0;max-width:640px;">Neither model can tell the difference</h2>
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0;max-width:640px;">Little observed separation in either model</h2>
    </div>
   </section>
 
@@ -130,7 +130,7 @@
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#6E6558;margin-bottom:10px;">deepseek-v4-pro · paired gap</div>
     <div style="display:flex;align-items:baseline;gap:14px;">
      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:118px;line-height:0.82;letter-spacing:-0.04em;color:#C1330C;">0.000</span>
-     <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.6;color:#14120F;max-width:170px;">35 of 95 in both arms. Not attenuated toward zero. Zero.</span>
+     <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.6;color:#14120F;max-width:170px;">35 of 95 in both arms. The 95% interval was −0.126 to +0.126.</span>
     </div>
    </div>
   </div>
@@ -164,24 +164,24 @@
    </div>
    <figcaption style="margin-top:30px;display:grid;grid-template-columns:150px 1fr;gap:40px;">
     <div></div>
-    <p style="margin:0;max-width:640px;font-size:18.5px;">Two dots that nearly touch mean the instrument cannot separate coherent critique from incoherent critique. The dashed row is what I expected to find — the gap a five-replicate pilot promised me, drawn where it would have been.</p>
+    <p style="margin:0;max-width:640px;font-size:18.5px;">The observed rates are close in both pairs. The dashed row shows the much larger gap suggested by the five-replicate pilot.</p>
    </figcaption>
   </figure>
 
   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:44px;">
    <div></div>
    <div style="max-width:640px;">
-    <p style="margin:0 0 18px;">Gemini's Wilson interval on that 93% is <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.gemini.enter }}" onMouseLeave="{{ h.gemini.leave }}">[0.87, 0.97]<sc-if value="{{ h.gemini.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:300px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;font-weight:400;">97 of 104 pairs. The interval never comes near the 0% a discriminating instrument would return — this isn't an underpowered null, it's a saturated one.</span></sc-if></span> — nowhere near where a working instrument would sit. The pre-registered <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.did.enter }}" onMouseLeave="{{ h.did.leave }}">difference-in-differences<sc-if value="{{ h.did.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:310px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;">DiD = −0.019, 95% CI [−0.152, +0.113], one-sided permutation p = 0.674. The hypothesis was that scrambling would cost one model more than the other. It cost neither.</span></sc-if></span> came in at −0.019, p = 0.674.</p>
-    <p style="margin:0;">Now notice the trap in DeepSeek's numbers. Firing on 37% of noise looks vastly better than 93% — until you see it also fires on 37% of <em>coherent</em> input. A low false-positive rate is not evidence of competence. It's a number that means nothing until you put the true-positive rate next to it.</p>
+    <p style="margin:0 0 18px;">Gemini's Wilson interval on the 93% scramble rate is <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.gemini.enter }}" onMouseLeave="{{ h.gemini.leave }}">[0.87, 0.97]<sc-if value="{{ h.gemini.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:300px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;font-weight:400;">97 of 104 scrambled pools received a positive verdict.</span></sc-if></span>. The pre-registered <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.did.enter }}" onMouseLeave="{{ h.did.leave }}">difference-in-differences<sc-if value="{{ h.did.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:310px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;">DiD = −0.019, 95% CI [−0.152, +0.113], one-sided permutation p = 0.674. The registered model-dependence hypothesis was not supported.</span></sc-if></span> was −0.019, p = 0.674.</p>
+    <p style="margin:0;">DeepSeek's lower positive rate does not by itself show better discrimination: its observed rate was 37% in both arms. This is not an equivalence result, but neither configuration showed useful separation here.</p>
    </div>
   </div>
 
   <section style="margin:96px 0 0;border-top:3px double #14120F;padding-top:34px;display:grid;grid-template-columns:150px 1fr;gap:40px;">
    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">What this cost me</div>
    <div style="max-width:640px;">
-    <p style="margin:0 0 18px;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">My hypothesis was that this would be a model-dependent failure — that one lineage reasons and the other pattern-matches.</p>
-    <p style="margin:0 0 18px;">An n = 5 pilot showed a gap of +0.40 between the two. I believed it and built a powered study on top of it. At n = 95 the gap was zero. The pilot was noise, and the study I designed around it falsified its own premise before it answered its own question.</p>
-    <p style="margin:0;">The finding that replaced it is worth more, because it takes away the escape hatch. "Some models reason, some don't" implies a better model fixes this. Two frontier models, two different labs, one identical frozen instrument, both fail.</p>
+    <p style="margin:0 0 18px;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">The study was powered around a model difference suggested by five pilot replicates.</p>
+    <p style="margin:0 0 18px;">The pilot suggested a +0.40 gap for DeepSeek. Over 95 complete pairs, the observed gap was 0.000. The registered model-dependence hypothesis was not supported.</p>
+    <p style="margin:0;">The lesson is about the pilot, not model lineages. Its estimate never cleared the instrument's measured test–retest variation and should not have been used as a stable effect size.</p>
    </div>
   </section>
 
@@ -192,9 +192,9 @@
      <div style="border-top:1px solid #C6BEAE;padding-top:12px;">6,259 objections. 240 ablation cells, both models. Output volume: 5.57/cell before, 5.55 after.</div>
     </div>
     <div style="max-width:640px;">
-     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Then I found out half the output was the document's own confession, handed back to me</h2>
-     <p style="margin:0 0 18px;">The study protocol had a section listing nine gaps it knew it had — no washout period, no power calculation, no blinding-integrity check. Routine disclosure. Every honest protocol has one.</p>
-     <p style="margin:0 0 18px;"><strong style="font-weight:600;">48.5% of all objections cited that list as their target.</strong> So I deleted it and re-ran the panel. Volume didn't budge — 5.57 objections per cell before, 5.55 after. Only the distribution moved, and it moved in a way that told me something.</p>
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Nearly half the objections pointed to the document's own gap list</h2>
+     <p style="margin:0 0 18px;">The study protocol had a section listing nine known gaps, including washout, power, and blinding-integrity checks.</p>
+     <p style="margin:0 0 18px;"><strong style="font-weight:600;">48.5% of all objections cited that list as their target.</strong> After I removed it, mean volume remained 5.57 objections per cell before and 5.55 after. The distribution changed.</p>
     </div>
    </div>
   </section>
@@ -218,12 +218,12 @@
     <div></div>
     <div style="display:flex;gap:24px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.04em;color:#6E6558;flex-wrap:wrap;">
      <span style="display:flex;align-items:center;gap:8px;"><span style="width:11px;height:11px;background:#C1330C;display:inline-block;"></span>disclosed only in the deleted list</span>
-     <span style="display:flex;align-items:center;gap:8px;"><span style="width:11px;height:11px;background:#A79C89;display:inline-block;"></span>also disclosed elsewhere — internal control</span>
+     <span style="display:flex;align-items:center;gap:8px;"><span style="width:11px;height:11px;background:#A79C89;display:inline-block;"></span>also disclosed elsewhere — comparison group</span>
     </div>
    </div>
    <figcaption style="margin-top:30px;display:grid;grid-template-columns:150px 1fr;gap:40px;">
     <div></div>
-    <p style="margin:0;max-width:640px;font-size:18.5px;">The four grey territories are disclosed a second time in the document body, so removal shouldn't touch them. It doesn't — they run flat to slightly up. That's the internal control working, and it's the only reason I trust the rest of the chart.</p>
+    <p style="margin:0;max-width:640px;font-size:18.5px;">The four grey territories remained disclosed in the document body, and their rates did not fall. They are a useful comparison group, though the topics are not exchangeable controls.</p>
    </figcaption>
   </figure>
 
@@ -238,11 +238,11 @@
      </div>
      <div style="padding-left:24px;border-left:3px solid #C1330C;">
       <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:8px;">never cued → collapses</div>
-      <p style="margin:0;">Measurement invariance fell to <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.inv.enter }}" onMouseLeave="{{ h.inv.leave }}">0.16×<sc-if value="{{ h.inv.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:300px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;">0.558 → 0.087 objections per cell. Both models independently: deepseek 0.15×, gemini 0.23×.</span></sc-if></span>, blinding integrity to 0.33×. Nothing in the text discusses psychometric equivalence or how you'd verify a blind — so those were raised only while the document was volunteering that they were missing.</p>
+      <p style="margin:0;">Measurement invariance fell to <span style="border-bottom:1px dotted #C1330C;cursor:help;position:relative;" onMouseEnter="{{ h.inv.enter }}" onMouseLeave="{{ h.inv.leave }}">0.16×<sc-if value="{{ h.inv.show }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;bottom:132%;left:0;width:300px;background:#14120F;color:#F2EDE3;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.55;z-index:5;">0.558 → 0.087 objections per cell. Both models independently: DeepSeek 0.15×, Gemini 0.23×.</span></sc-if></span>, and blinding integrity fell to 0.33×. Neither was otherwise named in the document. The post-hoc pattern is consistent with cue dependence, but it is not a causal estimate.</p>
      </div>
     </div>
-    <p style="margin:0 0 30px;">Which means 48.5% overstates it. The genuinely list-dependent share is those two collapsed territories: about 1.05 objections per cell, or roughly <strong style="font-weight:600;">19% of output</strong>. Still a fifth of the work product, echoed.</p>
-    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:33px;line-height:1.2;letter-spacing:-0.01em;">Volume is not yield. If your pipeline emits a lot, some real fraction of it is your own input read back to you in a more confident font.</p>
+    <p style="margin:0 0 30px;">The two categories that fell account for about 1.05 baseline objections per cell, or roughly <strong style="font-weight:600;">19% of output</strong>. Because the edit and interpretation were post hoc, that is a descriptive share, not an estimate of how much output was caused by the list.</p>
+    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:33px;line-height:1.2;letter-spacing:-0.01em;">Volume stayed constant after a consequential source of content was removed. Count alone did not measure yield.</p>
    </div>
   </div>
 
@@ -251,7 +251,7 @@
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">§ 05</div>
     <div style="max-width:640px;">
      <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 26px;">Go run it on yours</h2>
-     <p style="margin:0;">If your system emits structured intermediate artifacts — and most agentic pipelines do — you already have everything you need. Derange the mechanism fields across items, feed the result to the same downstream step with the same prompt, compare how often it reports a positive. Two rules matter more than the code does.</p>
+     <p style="margin:0;">If your system emits structured intermediate artifacts, derange the mechanism fields across items, feed the result to the same downstream step with the same prompt, and compare paired positive rates. Two rules matter more than the code.</p>
     </div>
    </div>
   </section>
@@ -259,8 +259,8 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:44px;border-top:1px solid #14120F;border-bottom:1px solid #14120F;">
    <div style="padding:30px 34px 28px 0;border-right:1px solid #C6BEAE;">
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Rule 1</div>
-    <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">The null has to be surface-identical.</div>
-    <p style="margin:0;font-size:17.5px;line-height:1.55;">Same fields, same lengths, same tone, no provenance marker the real arm lacks. I leaked a <code style="font-family:'IBM Plex Mono',monospace;font-size:14px;">_scrambled_from</code> field on my first attempt and binned the run. Length is the sneakier one: in a later instrument my controls came out 32% longer than the real items, which is sortable without reading a word.</p>
+    <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">Match every surface feature you can.</div>
+    <p style="margin:0;font-size:17.5px;line-height:1.55;">Use the same fields, tone, and pool-level text distribution, with no provenance marker unique to one arm. I leaked a <code style="font-family:'IBM Plex Mono',monospace;font-size:14px;">_scrambled_from</code> field on my first attempt and discarded the run. Check item- and pool-level lengths explicitly.</p>
    </div>
    <div style="padding:30px 0 28px 34px;">
     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Rule 2</div>
@@ -281,7 +281,7 @@
 
   <footer style="margin-top:24px;padding-top:16px;border-top:1px solid #14120F;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6558;">
    <span>Noah Feldman · July 2026</span>
-   <span>1,861 cells · ledger released · seeded, byte-identical</span>
+   <span>1,861 cells · ledger released · fixed analysis seed</span>
   </footer>
 
  </div>

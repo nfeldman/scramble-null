@@ -1,12 +1,10 @@
 # Next steps — locked plan
 
-> **SUPERSEDED IN PART, 2026-07-30.** The deepseek arm was repaired and completed (95 pairs,
-> floor 73). The pre-registered primary returned **DiD = -0.019, p = 0.674 — the hypothesis is
-> FALSIFIED**, not merely unsupported. deepseek's real-vs-scramble gap is exactly 0.000
-> (35/95 both ways); the exploratory +0.40 that motivated the study was noise at n=5.
-> **Neither model discriminates.** §2 (the repair) is DONE. §3 and §4 below were contingent on
-> a discriminator existing, and it does not — read them as answered, not pending. What replaces
-> them is at the end of this file.
+> **HISTORICAL PLAN, SUPERSEDED 2026-07-31.** The DeepSeek arm was repaired and completed
+> with 95 pairs. The registered primary returned DiD = −0.019, *p* = 0.674, so the
+> model-dependence hypothesis was **not supported**. The study did not establish equivalence or
+> prove that neither model discriminates. Current interpretation lives in `WRITEUP.md`; this
+> file is retained as a record of the repair plan.
 
 **Written 2026-07-29, after the confirmatory run returned INCONCLUSIVE and a five-lens
 adversarial review (40 findings, 21 surviving blind refutation) rejected the first repair
@@ -397,28 +395,25 @@ so a full 936-cell arm is **~$103**.
 
 ## 10. What replaces steps 2 and 3  *(written 2026-07-30, after the result)*
 
-The crossed-adjudicator arm (§3) and the frontier extension (§4) were both gated on "if a
-candidate discriminates." The primary study has now answered that at n=95 for both models in
-the roster: **no candidate discriminates.** Buying either arm to look for a discriminator would
-be buying a question that has been answered.
+The crossed-adjudicator arm (§3) and the frontier extension (§4) were both gated on “if a
+candidate discriminates.” Neither model showed a statistically detectable within-model gap,
+and the registered between-model interaction was not significant. This is not an equivalence
+result; the confidence intervals still permit some practically relevant effects.
 
 **Do not run §3 or §4 as written.** Specifically:
 
 - The crossed adjudicator was designed to isolate whether discrimination is a property of the
-  ADJUDICATOR or of the panelists feeding it. With zero discrimination in either model, there
-  is no effect to localise.
+  ADJUDICATOR or of the panelists feeding it. No effect was established to localise.
 - The frontier extension was designed to test whether a stronger model discriminates. That is
-  still an open question in principle — opus-4.8 and gpt-5.5 were never run — but it is now a
-  much weaker bet: two frontier models from different labs both failed, so "a better model
-  fixes it" is the hypothesis with the worse prior.
+  still an open question in principle because other models were never run. The present study
+  supplies no evidence that model selection alone fixes the problem.
 
 **What is worth running instead, cheapest first:**
 
-1. **§12-removed arm.** Give the panel the control document with its own disclosed-gap list
-   deleted. 43.5% of the corpus cites §12 as its locus; if those objections vanish, the panel
-   was reading the list rather than the protocol. One config change, one panelist stage
-   (~$80), and it settles the largest open question about what the pipeline is actually doing.
-   This is now the highest-value run available.
+1. **§12-removed arm: completed.** In the final corpus, 48.5% of objections cited §12.
+   Removing the section left total volume nearly unchanged and sharply reduced two
+   categories. The edit left body disclosures and dangling references, so the result is
+   exploratory and does not settle whether the panel inferred or repeated each category.
 2. **Objection rating sheet** (`instruments/`). Built, blind-verified, 30 items. Needs one
    trialist for ~45 minutes. It addresses the founding question, which the scramble null never
    did.
