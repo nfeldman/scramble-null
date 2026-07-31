@@ -1,0 +1,12 @@
+# Confidential study drafts and anything wired to them. The protocol itself lives in
+# harness/study/ (ignored there too); these are the files that NAME it or quote the
+# owner's private framing, which is enough to leak on a public remote.
+harness/node/panel.config.trace.json
+harness/tools/review_prompts.json
+harness/tools/openrouter_review.py
+harness/findings/*-raw-*.json
+
+# Local scratch and secrets
+*.key
+.env
+.env.*
