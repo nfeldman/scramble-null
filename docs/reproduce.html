@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #F2EDE3; }
+  * { box-sizing: border-box; }
+  a { color: #C1330C; text-decoration: none; border-bottom: 1px solid rgba(193,51,12,0.4); }
+  a:hover { color: #14120F; border-bottom-color: #14120F; }
+  ::selection { background: #14120F; color: #F2EDE3; }
+</style>
+</helmet>
+<div style="background:#F2EDE3;color:#14120F;font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.58;-webkit-font-smoothing:antialiased;padding:0 40px 140px;">
+ <div style="max-width:1180px;margin:0 auto;">
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:18px 0 10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;flex-wrap:wrap;">
+   <span>Noah Feldman</span>
+   <span style="color:#6E6558;">No. 01 &nbsp;·&nbsp; July 2026 &nbsp;·&nbsp; pre-registered, n = 104</span>
+   <nav style="display:flex;gap:20px;">
+    <a href="index.html" style="color:#6E6558;border:none;">Findings</a>
+    <a href="method.html" style="color:#6E6558;border:none;">Method</a>
+    <span style="color:#C1330C;">Reproduce</span>
+    <a href="caveats.html" style="color:#6E6558;border:none;">Caveats</a>
+   </nav>
+  </div>
+  <div style="height:1px;background:#14120F;"></div>
+  <div style="height:3px;border-top:1px solid #14120F;margin-top:2px;"></div>
+
+  <header style="padding:56px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:26px;">Reproduce</div>
+   <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:104px;line-height:0.9;letter-spacing:-0.035em;margin:0 0 30px;max-width:900px;">Don't take my word for the arithmetic. Re-run it.</h1>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;padding-top:24px;border-top:1px solid #14120F;">
+    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">The confirmatory result reproduces with no API key, in three commands, on any machine.</p>
+    <p style="margin:0;font-size:18.5px;">Seeded permutation and bootstrap, byte-identical output. The analysis script was committed before the data landed and not touched afterward. The released ledger carries every parsed objection, disposition and verdict.</p>
+   </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:52px;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+    <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 01</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">1,861 cells in the ledger. numpy is the only dependency.</div>
+   </div>
+   <div style="background:#14120F;color:#EFE7DA;">
+    <div style="padding:15px 22px;border-bottom:1px solid rgba(242,237,227,0.16);font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#E58B67;">the confirmatory result, from the released ledger</div>
+    <pre style="margin:0;padding:26px 22px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:13.5px;line-height:1.95;color:#E4DCCE;">git clone &lt;repo&gt; &amp;&amp; cd harness/confirmatory
+pip install numpy
+python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104</pre>
+   </div>
+  </div>
+
+  <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+    <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 02</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">164 tests. None of them call a model.</div>
+   </div>
+   <div style="max-width:640px;">
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">The deterministic half also runs free</h2>
+    <p style="margin:0;">The model is the only stochastic part of this. Everything around it — planner, blinding projection, order permutation, the scramble, the schema, the analysis, the trial simulator — is deterministic and covered by tests you can run in a minute.</p>
+   </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:38px;">
+   <div></div>
+   <div style="border-top:1px solid #14120F;">
+    <sc-for list="{{ cmds }}" as="c" hint-placeholder-count="7">
+     <div style="display:grid;grid-template-columns:1fr auto;gap:24px;align-items:baseline;padding:14px 0;border-bottom:1px solid #C6BEAE;">
+      <code style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">{{ c.cmd }}</code>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;color:#6E6558;white-space:nowrap;">{{ c.note }}</span>
+     </div>
+    </sc-for>
+   </div>
+  </div>
+
+  <section style="margin-top:70px;border-top:3px double #14120F;padding-top:34px;display:grid;grid-template-columns:150px 1fr;gap:40px;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">A test for the tests</div>
+   <div style="max-width:640px;">
+    <p style="margin:0 0 18px;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">An analysis that never fails is an analysis nobody has checked.</p>
+    <p style="margin:0;"><code style="font-family:'IBM Plex Mono',monospace;font-size:14.5px;">make_fixture.py</code> builds a synthetic ledger with six defects planted in it by construction: a stable objection, a noise objection, a flipping confidence gate, a zero-lift monoculture, an authority-gate violation, a non-unanimous verdict. If <code style="font-family:'IBM Plex Mono',monospace;font-size:14.5px;">run_analysis.py</code> doesn't surface all six, the analysis is broken, not the data. It caught two real bugs in this code the first time it ran, which is the entire argument for writing it.</p>
+   </div>
+  </section>
+
+  <section style="padding:96px 0 0;">
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">§ 03</div>
+    <div style="max-width:640px;">
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 22px;">The directory split is the design</h2>
+     <p style="margin:0;">Where the boundary between "model" and "not model" sits is the most consequential architectural choice here, so it's a directory boundary you can see.</p>
+    </div>
+   </div>
+   <div style="margin-top:38px;border-top:1px solid #14120F;">
+    <sc-for list="{{ tree }}" as="t" hint-placeholder-count="4">
+     <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:26px 0;border-bottom:1px solid #C6BEAE;">
+      <code style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#C1330C;text-align:right;">{{ t.dir }}</code>
+      <p style="margin:0;max-width:640px;font-size:18px;line-height:1.55;">{{ t.what }}</p>
+     </div>
+    </sc-for>
+   </div>
+  </section>
+
+  <section style="padding:96px 0 0;">
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+     <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 04</div>
+     <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Each of these cost me a run before I understood it.</div>
+    </div>
+    <div style="max-width:640px;">
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 22px;">If you're running live cells, three things will ruin it quietly</h2>
+    </div>
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-top:38px;border-top:1px solid #14120F;border-bottom:1px solid #14120F;">
+    <sc-for list="{{ pitfalls }}" as="p" hint-placeholder-count="3">
+     <div style="padding:30px 26px 28px 0;border-right:1px solid #C6BEAE;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">{{ p.num }}</div>
+      <div style="font-family:'Instrument Serif',Georgia,serif;font-size:27px;line-height:1.14;margin-bottom:12px;">{{ p.title }}</div>
+      <p style="margin:0;font-size:17px;line-height:1.52;">{{ p.body }}</p>
+     </div>
+    </sc-for>
+   </div>
+  </section>
+
+  <section style="margin:80px 0 0;background:#14120F;color:#F2EDE3;padding:52px 46px;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;color:#E58B67;margin-bottom:22px;">Or skip all of this</div>
+   <p style="margin:0 0 34px;font-family:'Instrument Serif',Georgia,serif;font-size:42px;line-height:1.14;letter-spacing:-0.02em;max-width:840px;">You don't need my harness. You need your pipeline's structured output, a derangement of its mechanism fields, and the same downstream prompt run twice.</p>
+   <div style="display:flex;gap:14px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;">
+    <a href="method.html" style="color:#14120F;background:#F2EDE3;border:none;padding:13px 20px;">Get the fifteen lines</a>
+    <a href="caveats.html" style="color:#F2EDE3;border:1px solid rgba(242,237,227,0.4);padding:13px 20px;">Read the caveats first</a>
+   </div>
+  </section>
+
+  <footer style="margin-top:24px;padding-top:16px;border-top:1px solid #14120F;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6558;">
+   <a href="index.html" style="color:#6E6558;border:none;">← Findings</a>
+   <span>Noah Feldman · July 2026</span>
+  </footer>
+
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1260,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cmds: [
+        { cmd: 'cd analysis && python3 -m unittest discover -s tests -t .', note: '107 tests' },
+        { cmd: 'cd sim && python3 -m unittest discover -s tests -t .', note: '22 tests' },
+        { cmd: 'cd node && npm test', note: '35 tests' },
+        { cmd: 'cd sim && python3 crossover.py', note: 'the design, as arithmetic' },
+        { cmd: 'cd sim && python3 tailrisk.py', note: 'a Poisson tail' },
+        { cmd: 'cd analysis && python3 make_fixture.py ../runs/demo-cells.jsonl', note: 'plant six defects' },
+        { cmd: 'cd analysis && python3 run_analysis.py ../runs/demo-cells.jsonl', note: 'should find all six' }
+      ],
+      tree: [
+        { dir: 'node/', what: 'The model callers \u2014 the only stochastic part, the thing that draws samples. Two transports (OpenRouter, plus a VS Code path for interactive spot checks) drive one identical planner, so a cross-provider comparison never turns into a cross-harness comparison by accident.' },
+        { dir: 'analysis/', what: 'Standard-library Python. Counts cells, gates them, and refuses to pool the ones that are not comparable. Never calls a model, so its output is a function of the ledger and nothing else.' },
+        { dir: 'sim/', what: "The trial's data-generating process. This is what earns the word Demonstrated instead of accepting a fluent facsimile of a power calculation." },
+        { dir: 'runs/', what: 'Append-only ledger. Every cell records the document hash, the order-permutation seed, and the generation id that served it \u2014 so a run can be audited after the fact rather than trusted during it.' }
+      ],
+      pitfalls: [
+        { num: '01', title: 'Pin the provider for every model.', body: 'OpenRouter load-balances one slug across providers at different quantisations, chosen by a price-weighted policy that can differ between two requests a second apart. A cell served at int4 is not a replicate of the fp16 one, and the completion looks identical either way. The runner sends allow_fallbacks:false and warns when the provider varies \u2014 but that is a detector, not a fix.' },
+        { num: '02', title: 'Pick lineages, not vendors.', body: 'A distilled model correlates with whatever it distilled from, so the vendor label is a guess about independence rather than evidence of it. monoculture_diagnostic is the actual measurement. Run it before you claim two models agreeing means anything.' },
+        { num: '03', title: 'Project the spend first.', body: 'Roughly 50\u201390k output tokens per seat run. Six seats \u00d7 10 replicates \u00d7 2 models is ~120 panelist cells before the null-arguer and adjudicator even start. Use --dry-run. Stages are separate invocations and resumption is automatic, so plan on running this across sessions rather than in one sitting.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

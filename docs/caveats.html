@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #F2EDE3; }
+  * { box-sizing: border-box; }
+  a { color: #C1330C; text-decoration: none; border-bottom: 1px solid rgba(193,51,12,0.4); }
+  a:hover { color: #14120F; border-bottom-color: #14120F; }
+  ::selection { background: #14120F; color: #F2EDE3; }
+</style>
+</helmet>
+<div style="background:#F2EDE3;color:#14120F;font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.58;-webkit-font-smoothing:antialiased;padding:0 40px 140px;">
+ <div style="max-width:1180px;margin:0 auto;">
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:18px 0 10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;flex-wrap:wrap;">
+   <span>Noah Feldman</span>
+   <span style="color:#6E6558;">No. 01 &nbsp;·&nbsp; July 2026 &nbsp;·&nbsp; pre-registered, n = 104</span>
+   <nav style="display:flex;gap:20px;">
+    <a href="index.html" style="color:#6E6558;border:none;">Findings</a>
+    <a href="method.html" style="color:#6E6558;border:none;">Method</a>
+    <a href="reproduce.html" style="color:#6E6558;border:none;">Reproduce</a>
+    <span style="color:#C1330C;">Caveats</span>
+   </nav>
+  </div>
+  <div style="height:1px;background:#14120F;"></div>
+  <div style="height:3px;border-top:1px solid #14120F;margin-top:2px;"></div>
+
+  <header style="padding:56px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:26px;">Caveats</div>
+   <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:132px;line-height:0.86;letter-spacing:-0.035em;margin:0 0 30px;">What this doesn't show</h1>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;padding-top:24px;border-top:1px solid #14120F;">
+    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">Two models, one document, one prompt, one boolean endpoint. This is not a claim about LLM reasoning in general.</p>
+    <p style="margin:0;font-size:18.5px;">Several of the items below are things I got wrong and recovered, not things I anticipated. They're labelled that way on purpose — a limitations section where every entry was foreseen is a limitations section someone wrote after the fact.</p>
+   </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:44px;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#6E6558;text-align:right;padding-top:4px;">click to expand</div>
+   <div style="border-top:1px solid #14120F;">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="7">
+     <div style="border-bottom:1px solid #C6BEAE;">
+      <div onClick="{{ it.toggle }}" style="display:grid;grid-template-columns:44px 1fr 34px;gap:18px;align-items:baseline;padding:24px 0;cursor:pointer;">
+       <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;color:#C1330C;">{{ it.num }}</span>
+       <span style="font-family:'Instrument Serif',Georgia,serif;font-size:32px;line-height:1.14;letter-spacing:-0.01em;color:{{ it.titleColor }};">{{ it.title }}</span>
+       <span style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:#C1330C;text-align:right;">{{ it.sign }}</span>
+      </div>
+      <sc-if value="{{ it.open }}" hint-placeholder-val="{{ false }}">
+       <div style="padding:0 0 30px 62px;max-width:700px;">
+        <p style="margin:0 0 16px;font-size:18.5px;line-height:1.58;">{{ it.body }}</p>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;border-top:1px solid #C6BEAE;padding-top:12px;display:inline-block;">{{ it.tag }}</div>
+       </div>
+      </sc-if>
+     </div>
+    </sc-for>
+   </div>
+  </div>
+
+  <section style="padding:96px 0 0;">
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+     <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">The general limit</div>
+     <div style="border-top:1px solid #C6BEAE;padding-top:12px;">A monoculture can be perfectly reproducible and uniformly wrong.</div>
+    </div>
+    <div style="max-width:640px;">
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1.03;letter-spacing:-0.02em;margin:0 0 24px;">Reliability is not validity, and everything here measures reliability</h2>
+     <p style="margin:0 0 18px;">Every statistic in the harness asks whether the panel is <em>stable</em>. Not one asks whether it is <em>right</em>. The monoculture diagnostic is the only function that even estimates how correlated the raters are, and cross-model replicates narrow that gap without closing it.</p>
+     <p style="margin:0;">Two things would be worth more than more replicates. Neither is built.</p>
+    </div>
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:44px;border-top:1px solid #14120F;border-bottom:1px solid #14120F;">
+    <div style="padding:30px 34px 28px 0;border-right:1px solid #C6BEAE;">
+     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Not buildable — choosable</div>
+     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">A known-good negative control</div>
+     <p style="margin:0;font-size:17.5px;line-height:1.55;">Run the whole apparatus against a published protocol the field actually accepted. If it still reports a fatal path, specificity is poor — and you learn that from one run instead of from constructing ground truth. No code closes this. Only picking the right document does.</p>
+    </div>
+    <div style="padding:30px 0 28px 34px;">
+     <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#C1330C;margin-bottom:14px;">Buildable — expensive</div>
+     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;margin-bottom:12px;">A seeded-defect calibration harness</div>
+     <p style="margin:0;font-size:17.5px;line-height:1.55;">Mutate the document with known injected defects, run the panel per variant, read sensitivity and specificity off the results. That's what turns "the panel found things" into "the panel has a known false-negative rate." It multiplies the token bill by the number of variants.</p>
+    </div>
+   </div>
+  </section>
+
+  <section style="margin:80px 0 0;background:#14120F;color:#F2EDE3;padding:52px 46px;">
+   <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:42px;line-height:1.14;letter-spacing:-0.02em;max-width:860px;">None of this makes the scramble test less worth running. It makes it a floor rather than a certificate. A pipeline that fails it is generating stories. A pipeline that passes it has cleared one bar out of several.</p>
+  </section>
+
+  <footer style="margin-top:24px;padding-top:16px;border-top:1px solid #14120F;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6558;">
+   <a href="index.html" style="color:#6E6558;border:none;">← Findings</a>
+   <a href="reproduce.html" style="color:#6E6558;border:none;">Reproduce →</a>
+  </footer>
+
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1260,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  state = { open: {} };
+
+  renderVals() {
+    const raw = [
+      ["Demand characteristics aren't ruled out.",
+       'The adjudicator is asked whether the objections compose into a fatal path \u2014 a question that presupposes there might be one. A prompt phrased that way could produce this number whether or not the model can discriminate, and separating those two explanations needs an arm I have not run. If you want to attack this work, start here.',
+       'unresolved \u00b7 needs a new arm'],
+      ['The ablation was not pre-specified, and I built it wrong.',
+       "I removed the disclosed-gap summary but left four body sentences making the same disclosures and four dangling cross-references pointing at a section that no longer existed. I only noticed because one model appeared to cite the deleted section, in 24% of its objections. I recovered it afterward as a removed-vs-kept contrast \u2014 which is a better design than the one I intended, since the surviving disclosures act as an internal control. It's still a reinterpretation after seeing the flaw, not a plan.",
+       'exploratory \u00b7 no pre-registration'],
+      ['The pilot that motivated the entire study was noise.',
+       'An n = 5 pilot showed a +0.40 gap between models. At n = 95 the gap was 0.000. The instrument\u2019s own test\u2013retest reproduction ceiling had already been measured at 0.112, and the pilot estimate never cleared it \u2014 the discipline that says report the reliability ceiling before any other statistic would have killed this before I powered a study on it. I had that discipline written down. I applied it as a caveat instead of as a gate.',
+       'the expensive one'],
+      ['I cannot tell you how many distinct arguments the panel made.',
+       'Raw Jaccard on content words called 1,795 washout objections roughly 1,795 distinct arguments. IDF-weighted containment agreed, against a hand sample showing seven of them were one point reworded. Across ~500-word texts all discussing the same trial, lexical overlap cannot separate same argument from same domain. Lowering the threshold until the compression ratio looked plausible would have been choosing the answer I wanted, so no argument count is reported anywhere.',
+       'method reported, not tuned'],
+      ['The objection matcher is the weak link, and its threshold is arbitrary.',
+       'One function decides when two objections are the same objection, and every recurrence rate in the project depends on it. It blocks on section and territory, greedy-assigns on token similarity, and freezes the canon so later replicates get assigned rather than re-clustered. It has no semantic model: two objections describing one mechanism in disjoint vocabulary will not match. Its similarity threshold of 0.62 is the most consequential arbitrary number here, and an unmeasured matcher is an unmeasured error term.',
+       'run the agreement check before believing any rate'],
+      ['Citation checking kills fabrications and does nothing about misreadings.',
+       "Every DOI resolves, every figure gets matched against the source text. A test pins the limit rather than leaving it to be discovered later: presence is not meaning. A number lifted from the wrong column of the right paper passes here \u2014 the citation resolves, the figure is real, and the source's own results contradict the claim it's cited for. No string match reaches that.",
+       'known limit, pinned by a test'],
+      ["I couldn't run this test on the review that redirected the project.",
+       'Twice. The reviewers had filesystem access and just checked the repo instead of reasoning from the artifacts I handed them \u2014 which is a genuine capability and not the thing I was trying to measure. Sealing an agent off from its own provenance while leaving it enough context to judge is harder than it sounds. Still undone.',
+       'failed twice \u00b7 open']
+    ];
+    return {
+      items: raw.map(([title, body, tag], i) => ({
+        num: String(i + 1).padStart(2, '0'),
+        title, body, tag,
+        open: !!this.state.open[i],
+        titleColor: this.state.open[i] ? '#C1330C' : '#14120F',
+        sign: this.state.open[i] ? '\u2212' : '+',
+        toggle: () => this.setState(s => ({ open: { ...s.open, [i]: !s.open[i] } }))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -168,7 +168,7 @@ capability but not the thing I was measuring. Sealing that properly is still und
 Everything reproduces without an API key:
 
 ```bash
-git clone <repo> && cd harness/confirmatory
+git clone https://github.com/nfeldman/scramble-null && cd harness/confirmatory
 pip install numpy
 python analyze_confirmatory.py data/confirmatory-ledger.jsonl 104
 ```

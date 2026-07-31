@@ -10,3 +10,6 @@ harness/findings/*-raw-*.json
 *.key
 .env
 .env.*
+
+# Working documents that should not enter the public history
+*-HANDOFF.md

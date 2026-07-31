@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #F2EDE3; }
+  * { box-sizing: border-box; }
+  a { color: #C1330C; text-decoration: none; border-bottom: 1px solid rgba(193,51,12,0.4); }
+  a:hover { color: #14120F; border-bottom-color: #14120F; }
+  ::selection { background: #14120F; color: #F2EDE3; }
+</style>
+</helmet>
+<div style="background:#F2EDE3;color:#14120F;font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.58;-webkit-font-smoothing:antialiased;padding:0 40px 140px;">
+ <div style="max-width:1180px;margin:0 auto;">
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:18px 0 10px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;flex-wrap:wrap;">
+   <span>Noah Feldman</span>
+   <span style="color:#6E6558;">No. 01 &nbsp;·&nbsp; July 2026 &nbsp;·&nbsp; pre-registered, n = 104</span>
+   <nav style="display:flex;gap:20px;">
+    <a href="index.html" style="color:#6E6558;border:none;">Findings</a>
+    <span style="color:#C1330C;">Method</span>
+    <a href="reproduce.html" style="color:#6E6558;border:none;">Reproduce</a>
+    <a href="caveats.html" style="color:#6E6558;border:none;">Caveats</a>
+   </nav>
+  </div>
+  <div style="height:1px;background:#14120F;"></div>
+  <div style="height:3px;border-top:1px solid #14120F;margin-top:2px;"></div>
+
+  <header style="padding:56px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C1330C;margin-bottom:26px;">Method</div>
+   <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:104px;line-height:0.9;letter-spacing:-0.035em;margin:0 0 30px;max-width:900px;">How the instrument works, and how its control is built</h1>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;padding-top:24px;border-top:1px solid #14120F;">
+    <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:29px;line-height:1.22;letter-spacing:-0.01em;">Everything that can be deterministic is deterministic and tested. The model gets confined to the part that genuinely needs judgment.</p>
+    <p style="margin:0;font-size:18.5px;">Every seam between stages is a separate invocation, so the ledger can be read in between and nothing has to be trusted end-to-end. That is less about rigour than about not wanting to re-run a $200 batch to find out where it went wrong.</p>
+   </div>
+  </header>
+
+  <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+    <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 01</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">A replicate is one complete independent panel — six seats, a null-arguer, an adjudicator, sliced together.</div>
+   </div>
+   <div style="max-width:640px;">
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">Four stages, and the fourth one runs twice</h2>
+    <p style="margin:0 0 18px;">Panels are sliced by replicate rather than re-read k times, which is what makes k verdicts a sampling distribution instead of k opinions about the same conversation. So the headline output is a verdict <em>distribution</em> with an entropy attached, not a verdict.</p>
+    <p style="margin:0;">The control arm changes exactly one thing: which mechanism sits on which locus. Same adjudicator, same frozen prompt, same document hash.</p>
+   </div>
+  </section>
+
+  <figure style="margin:44px 0 0;padding:0;border-top:1px solid #14120F;">
+   <div style="padding:14px 0 32px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;">Fig. 4 — stage graph</div>
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;">
+     <div style="display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div style="flex:1;min-width:120px;padding:18px 14px;border:1px solid #14120F;text-align:center;background:#F8F5EE;">precedence</div>
+      <div style="display:flex;align-items:center;color:#C1330C;">→</div>
+      <div style="flex:1;min-width:120px;padding:18px 14px;border:1px solid #14120F;text-align:center;background:#F8F5EE;">panelists<br /><span style="color:#6E6558;font-size:10.5px;">6 seats</span></div>
+      <div style="display:flex;align-items:center;color:#C1330C;">→</div>
+      <div style="flex:1;min-width:120px;padding:18px 14px;border:1px solid #14120F;text-align:center;background:#F8F5EE;">null-arguer</div>
+     </div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="padding:18px 14px;border:1px solid #14120F;text-align:center;background:#F8F5EE;">adjudicator<br /><span style="color:#6E6558;font-size:10.5px;">real arm</span></div>
+      <div style="padding:18px 14px;border:1px solid #C1330C;text-align:center;background:#FBE9E2;color:#8E2607;">swiss-cheese-null<br /><span style="font-size:10.5px;color:#C1330C;">scrambled arm · identical prompt</span></div>
+     </div>
+    </div>
+   </div>
+  </figure>
+
+  <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+    <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 02</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">A single cycle of length n ≥ 2 has no fixed point. One pass, no retry loop.</div>
+   </div>
+   <div style="max-width:640px;">
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">The scramble is a derangement, and there's a tidy way to do it</h2>
+    <p style="margin:0;">Every item needs a donor that isn't itself. The lazy way is to shuffle and retry until nothing drew its own index, which is a loop with no upper bound. The better way: build one random cycle over the indices and send each index to its successor. Nothing can land on itself, and it's one pass.</p>
+   </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:38px;">
+   <div></div>
+   <div>
+    <div style="display:flex;gap:10px;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:12px;flex-wrap:wrap;">
+     <sc-for list="{{ cycle }}" as="node" hint-placeholder-count="5">
+      <div style="display:flex;align-items:center;gap:10px;">
+       <div style="width:44px;height:44px;border-radius:50%;border:1px solid #14120F;display:flex;align-items:center;justify-content:center;background:#F8F5EE;">{{ node.id }}</div>
+       <span style="color:#C1330C;">→</span>
+      </div>
+     </sc-for>
+     <div style="width:44px;height:44px;border-radius:50%;border:1px dashed #6E6558;display:flex;align-items:center;justify-content:center;color:#6E6558;">↺</div>
+    </div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;color:#6E6558;margin-top:14px;">each item takes its mechanism from the next one along; the last wraps to the first</div>
+   </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:40px;">
+   <div></div>
+   <div style="background:#14120F;color:#EFE7DA;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 22px;border-bottom:1px solid rgba(242,237,227,0.16);font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;">
+     <span style="color:#E58B67;">scramble.py</span>
+     <span onClick="{{ copy }}" style="cursor:pointer;color:#948A7C;letter-spacing:0.16em;" style-hover="color:#F2EDE3;">{{ copyLabel }}</span>
+    </div>
+    <pre style="margin:0;padding:26px 22px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.75;color:#E4DCCE;">import random
+
+def scramble(items, mechanism_fields, seed=0):
+    """Graft each item's mechanism onto a DIFFERENT item's target.
+
+    items:            your pipeline's structured intermediate output
+    mechanism_fields: the keys carrying WHY it matters / what to do.
+                      Everything else stays with its original item.
+    """
+    if len(items) &lt; 2:
+        raise ValueError("need &gt;= 2 items: one element has no derangement")
+    rng = random.Random(seed)
+    n = len(items)
+    order = list(range(n))
+    rng.shuffle(order)
+    donors = [0] * n
+    for k in range(n):
+        donors[order[k]] = order[(k + 1) % n]
+    return [{**items[i], **{f: items[d][f] for f in mechanism_fields}}
+            for i, d in enumerate(donors)]</pre>
+   </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:28px;">
+   <div></div>
+   <p style="margin:0;max-width:640px;font-size:18px;color:#4A4438;">The scramble <em>is</em> detectable in principle — an ethics mechanism bolted onto the power section doesn't cohere, and saying so out loud is the whole point. That isn't a weakness in the control. Noticing is the behaviour that would have passed.</p>
+  </div>
+
+  <section style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:96px 0 0;">
+   <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;letter-spacing:0.06em;color:#6E6558;text-align:right;">
+    <div style="color:#C1330C;letter-spacing:0.18em;margin-bottom:16px;">§ 03</div>
+    <div style="border-top:1px solid #C6BEAE;padding-top:12px;">Fisher's exact, because the counts are single digits by construction.</div>
+   </div>
+   <div style="max-width:640px;">
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 24px;">Why the null was necessary rather than nice</h2>
+    <p style="margin:0 0 18px;">Given twenty objections, the number of subsets that could "align" is astronomical. There is no null distribution to judge <em>these four line up</em> against, and a model asked whether holes line up will find a way to say yes. It is a question that rewards invention.</p>
+    <p style="margin:0;">So the control runs the same adjudicator over objections whose mechanisms have been grafted onto each other's loci. Surface form intact, alignment destroyed. If it finds fatal paths at the same rate, it's a story generator and its composites carry no information — no matter how good the stories are.</p>
+   </div>
+  </section>
+
+  <section style="padding:96px 0 0;">
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">§ 04</div>
+    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0;max-width:640px;">Four things the model is not trusted to remember</h2>
+   </div>
+   <div style="margin-top:40px;border-top:1px solid #14120F;">
+    <sc-for list="{{ controls }}" as="c" hint-placeholder-count="4">
+     <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;padding:30px 0;border-bottom:1px solid #C6BEAE;">
+      <div style="text-align:right;">
+       <div style="font-family:'Instrument Serif',Georgia,serif;font-size:44px;line-height:0.9;color:#C1330C;">{{ c.num }}</div>
+      </div>
+      <div style="max-width:640px;">
+       <div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.16;letter-spacing:-0.01em;margin-bottom:12px;">{{ c.title }}</div>
+       <p style="margin:0;font-size:18px;line-height:1.55;">{{ c.body }}</p>
+      </div>
+     </div>
+    </sc-for>
+   </div>
+  </section>
+
+  <section style="padding:96px 0 0;">
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#C1330C;text-align:right;">§ 05</div>
+    <div style="max-width:640px;">
+     <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 22px;">Pre-registered before the data existed</h2>
+     <p style="margin:0;">Hypotheses, primary endpoint, test, α, seed, permutation count and completion floor were all fixed in advance. Both arms cleared the floor. The analysis script was committed before any data and verified byte-identical when it ran — which is the only reason the numbers on the findings page are worth anything.</p>
+    </div>
+   </div>
+   <div style="display:grid;grid-template-columns:150px 1fr;gap:40px;margin-top:38px;">
+    <div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid #14120F;border-left:1px solid #C6BEAE;">
+     <sc-for list="{{ prereg }}" as="p" hint-placeholder-count="6">
+      <div style="padding:20px 22px;border-right:1px solid #C6BEAE;border-bottom:1px solid #C6BEAE;">
+       <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#6E6558;margin-bottom:9px;">{{ p.k }}</div>
+       <div style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.4;">{{ p.v }}</div>
+      </div>
+     </sc-for>
+    </div>
+   </div>
+  </section>
+
+  <footer style="margin-top:96px;padding-top:16px;border-top:1px solid #14120F;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6558;">
+   <a href="index.html" style="color:#6E6558;border:none;">← Findings</a>
+   <a href="reproduce.html" style="color:#6E6558;border:none;">Reproduce it yourself →</a>
+  </footer>
+
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1260,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  state = { copied: false };
+
+  renderVals() {
+    return {
+      copyLabel: this.state.copied ? 'copied' : 'copy',
+      copy: () => {
+        const el = document.querySelector('pre');
+        if (el && navigator.clipboard) navigator.clipboard.writeText(el.textContent);
+        this.setState({ copied: true });
+        setTimeout(() => this.setState({ copied: false }), 1600);
+      },
+      cycle: [{ id: '#3' }, { id: '#7' }, { id: '#1' }, { id: '#5' }, { id: '#2' }],
+      controls: [
+        { num: '01', title: 'The schema is the authority gate', body: 'The panelist schema has no disposition field, so "you may not call an objection fatal" is enforced by there being nowhere to put it. The gate proper \u2014 Demonstrated may block, Grounded may not, Asserted never \u2014 is a tested pure function, and the adjudicator is checked against it rather than asked to remember it. Code computes the admissible set; the model picks inside it.' },
+        { num: '02', title: 'Blinding is structural, not instructed', body: "The null-arguer's input is built by projecting objection records onto allowed fields, so the confidence tag physically cannot reach the prompt. Order is permuted per cell with a recorded seed, which turns position bias into something measurable instead of something assumed away." },
+        { num: '03', title: 'Loci are checked, not believed', body: "Claimed quotes are matched against the study document. An objection that can't be anchored goes where the panel's own rule sends it \u2014 an unanchored-concerns file, not the ledger where it could acquire standing. Citations get the same treatment: every DOI fetched, every figure checked against the source. That kills fabrications. It does not touch misreadings." },
+        { num: '04', title: 'A simulator is what earns the word "Demonstrated"', body: 'For quantitative objections, Demonstrated means showing which named result is distorted and in which direction. Ask a model for that and you get a fluent facsimile that rates itself Demonstrated. So the arithmetic runs in code: SE(interaction)/SE(main) is exactly 2.0 regardless of \u03c3, \u03c1 and n, and measurement non-invariance manufactures an interaction out of a true null with bias proportional to how well the drug actually works.' }
+      ],
+      prereg: [
+        { k: 'design', v: 'paired, within-cell' },
+        { k: 'primary endpoint', v: 'difference-in-differences' },
+        { k: 'replicates', v: '104 per model' },
+        { k: 'test', v: 'one-sided permutation' },
+        { k: 'completion floor', v: '73 complete pairs' },
+        { k: 'document', v: 'published NIMH trial, hash-pinned' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
